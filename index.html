@@ -351,6 +351,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
       <div class="sd-seg" role="group" aria-labelledby="lab-metric">
         <button type="button" id="m-eur" data-m="eur">Value €</button>
         <button type="button" id="m-units" data-m="units">Units</button>
+        <button type="button" id="m-pat" data-m="pat" hidden title="Patches: Versatis 5's = 5, 30's = 30; Qutenza 1ST = 1, 2ST = 2">Patches</button>
         <button type="button" id="m-loc" data-m="loc">Local value</button>
       </div>
     </div>
@@ -1066,7 +1067,7 @@ dash.calc('customers', {
   description: 'Per country, customer (or parent group in KSA) and product class, brand or SKU choice: full-year 2025, YTD 2025 and 2026, growth, change, run rate (monthly average) for FY 2025 and YTD 2026 and its growth, share of the country total and contribution to growth.',
   fn: (sales, sales_bh_jo, sales_lb_2025, sales_lb_2025_h2, sales_lb_2026, plan) => {
     const PAIN = ['Versatis', 'Proxen', 'Zaldiar', 'Tramal', 'Qutenza', 'Actipatch', 'Radian'];
-    const M = ['eur', 'units', 'loc'];
+    const M = ['eur', 'units', 'loc', 'pat']; const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1;
     const r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 10000) / 10000;
     const rows = sales.concat(sales_bh_jo, sales_lb_2025, sales_lb_2025_h2, sales_lb_2026);
     const CLS = new Map(plan.map((r) => [r.brand, r.class]));
@@ -1076,8 +1077,8 @@ dash.calc('customers', {
       const y = +r.year, per = y === 2026 ? 'ytd26' : +r.month <= lm ? 'ytd25' : 'rest25', co = r.country || 'Saudi Arabia';
       const key = [co, r.brand, r.sku, r.customer, r.parent, r.region, r.channel, r.sector, per].join('\u0001');
       let p = pre.get(key);
-      if (!p) { p = { co, brand: r.brand, sku: r.sku, customer: r.customer, parent: r.parent, attr: r.region + '|' + r.channel + '|' + r.sector, per, eur: 0, units: 0, loc: 0 }; pre.set(key, p); }
-      p.eur += +r.value_eur || 0; p.units += +r.units || 0; p.loc += +(r.value_local ?? r.value_sar) || 0;
+      if (!p) { p = { co, brand: r.brand, sku: r.sku, customer: r.customer, parent: r.parent, attr: r.region + '|' + r.channel + '|' + r.sector, per, eur: 0, units: 0, loc: 0, pat: 0 }; pre.set(key, p); }
+      p.eur += +r.value_eur || 0; p.units += +r.units || 0; p.loc += +(r.value_local ?? r.value_sar) || 0; p.pat += (+r.units || 0) * PF(r.brand, r.sku);
     }
     const acc = new Map(), tot = new Map();
     const zero = (o) => { for (const m of M) o['fy25_' + m] = o['ytd25_' + m] = o['ytd26_' + m] = 0; return o; };
@@ -1141,23 +1142,24 @@ dash.calc('bud27_brand', {
   title: 'BUD 2027 vs LO 2026 per brand',
   description: 'Per country and brand: BUD 2027 sell-out (IMS) in euro at CIF 2027 (Final Amount EURO 2027 with CIF 2027) and at CIF 2026, the CIF price impact (the difference; for new launches with no 2026 CIF the whole value is in the difference, so the dashboard counts the price impact on continuing products only), the part from new launches, units, and LO 2026 (ACT 2026 + YTG) and FY 2025 actuals from the ACT/BUD/YTG file. BUD 2027 brand names are aligned to the budget file names (for example Pafinur = Rupatadine, Movapo = APO-GO).',
   fn: (bud27, plan) => {
+    const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1;
     const acc = new Map(), r2 = (v) => Math.round(v * 100) / 100;
     const get = (co, br, cls) => {
       const id = co + '|' + br; let a = acc.get(id);
-      if (!a) { a = { id, country: co, brand: br, cls, b27_eur: 0, b27_eur26: 0, b27_units: 0, new_eur: 0, new_eur26: 0, new_units: 0, lo26_eur: 0, lo26_units: 0, fy25_eur: 0, fy25_units: 0, skus27: 0 }; acc.set(id, a); }
+      if (!a) { a = { id, country: co, brand: br, cls, b27_eur: 0, b27_eur26: 0, b27_units: 0, b27_pat: 0, new_eur: 0, new_eur26: 0, new_units: 0, new_pat: 0, lo26_eur: 0, lo26_units: 0, lo26_pat: 0, fy25_eur: 0, fy25_units: 0, fy25_pat: 0, skus27: 0 }; acc.set(id, a); }
       if (!a.cls && cls) a.cls = cls; return a;
     };
     const seen = new Set();
     for (const r of bud27) {
       const a = get(r.country, r.brand, r.cls);
-      a.b27_eur += +r.eur_cif27 || 0; a.b27_eur26 += +r.eur_cif26 || 0; a.b27_units += +r.units || 0;
-      if (r.launch === 'New Launches') { a.new_eur += +r.eur_cif27 || 0; a.new_eur26 += +r.eur_cif26 || 0; a.new_units += +r.units || 0; }
+      a.b27_eur += +r.eur_cif27 || 0; a.b27_eur26 += +r.eur_cif26 || 0; a.b27_units += +r.units || 0; a.b27_pat += (+r.units || 0) * PF(r.brand, r.sku);
+      if (r.launch === 'New Launches') { a.new_eur += +r.eur_cif27 || 0; a.new_eur26 += +r.eur_cif26 || 0; a.new_units += +r.units || 0; a.new_pat += (+r.units || 0) * PF(r.brand, r.sku); }
       const k = r.country + '|' + r.brand + '|' + r.sku; if (!seen.has(k)) { seen.add(k); a.skus27++; }
     }
     for (const r of plan) {
       const a = get(r.country, r.brand, r.class);
-      if (+r.year === 2026) { a.lo26_eur += (+r.act_eur || 0) + (+r.ytg_eur || 0); a.lo26_units += (+r.act_units || 0) + (+r.ytg_units || 0); }
-      if (+r.year === 2025) { a.fy25_eur += +r.act_eur || 0; a.fy25_units += +r.act_units || 0; }
+      if (+r.year === 2026) { a.lo26_eur += (+r.act_eur || 0) + (+r.ytg_eur || 0); a.lo26_units += (+r.act_units || 0) + (+r.ytg_units || 0); a.lo26_pat += ((+r.act_units || 0) + (+r.ytg_units || 0)) * PF(r.brand, r.sku); }
+      if (+r.year === 2025) { a.fy25_eur += +r.act_eur || 0; a.fy25_units += +r.act_units || 0; a.fy25_pat += (+r.act_units || 0) * PF(r.brand, r.sku); }
     }
     return [...acc.values()].filter((a) => a.b27_eur || a.lo26_eur || a.b27_units || a.lo26_units).map((a) => {
       const o = { ...a };
@@ -1173,20 +1175,21 @@ dash.calc('bud27_month', {
   title: 'BUD 2027 and LO 2026 per month',
   description: 'Per country, brand and month: BUD 2027 sell-out in euro (CIF 2027 and CIF 2026) and units, with the part from new launches, LO 2026 (ACT for the months closed, YTG for the rest) and ACT 2025, from the BUD 2027 file and the ACT/BUD/YTG file.',
   fn: (bud27, plan) => {
+    const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1;
     const acc = new Map(), r2 = (v) => Math.round(v * 100) / 100;
     const get = (co, br, cls, mo) => {
       const id = co + '|' + br + '|' + mo; let a = acc.get(id);
-      if (!a) { a = { id, country: co, brand: br, cls, month: mo, b27_eur: 0, b27_eur26: 0, b27_units: 0, new_eur: 0, new_units: 0, lo26_eur: 0, lo26_units: 0, act25_eur: 0, act25_units: 0 }; acc.set(id, a); }
+      if (!a) { a = { id, country: co, brand: br, cls, month: mo, b27_eur: 0, b27_eur26: 0, b27_units: 0, b27_pat: 0, new_eur: 0, new_units: 0, new_pat: 0, lo26_eur: 0, lo26_units: 0, lo26_pat: 0, act25_eur: 0, act25_units: 0, act25_pat: 0 }; acc.set(id, a); }
       return a;
     };
     for (const r of bud27) {
-      const a = get(r.country, r.brand, r.cls, +r.month); a.b27_eur += +r.eur_cif27 || 0; a.b27_eur26 += +r.eur_cif26 || 0; a.b27_units += +r.units || 0;
-      if (r.launch === 'New Launches') { a.new_eur += +r.eur_cif27 || 0; a.new_units += +r.units || 0; }
+      const a = get(r.country, r.brand, r.cls, +r.month); a.b27_eur += +r.eur_cif27 || 0; a.b27_eur26 += +r.eur_cif26 || 0; a.b27_units += +r.units || 0; a.b27_pat += (+r.units || 0) * PF(r.brand, r.sku);
+      if (r.launch === 'New Launches') { a.new_eur += +r.eur_cif27 || 0; a.new_units += +r.units || 0; a.new_pat += (+r.units || 0) * PF(r.brand, r.sku); }
     }
     for (const r of plan) {
       const a = get(r.country, r.brand, r.class, +r.month);
-      if (+r.year === 2026) { a.lo26_eur += (+r.act_eur || 0) + (+r.ytg_eur || 0); a.lo26_units += (+r.act_units || 0) + (+r.ytg_units || 0); }
-      if (+r.year === 2025) { a.act25_eur += +r.act_eur || 0; a.act25_units += +r.act_units || 0; }
+      if (+r.year === 2026) { a.lo26_eur += (+r.act_eur || 0) + (+r.ytg_eur || 0); a.lo26_units += (+r.act_units || 0) + (+r.ytg_units || 0); a.lo26_pat += ((+r.act_units || 0) + (+r.ytg_units || 0)) * PF(r.brand, r.sku); }
+      if (+r.year === 2025) { a.act25_eur += +r.act_eur || 0; a.act25_units += +r.act_units || 0; a.act25_pat += (+r.act_units || 0) * PF(r.brand, r.sku); }
     }
     return [...acc.values()].map((a) => { for (const k of Object.keys(a)) if (typeof a[k] === 'number' && k !== 'month') a[k] = r2(a[k]); return a; });
   },
@@ -1197,22 +1200,23 @@ dash.calc('bud27_skum', {
   title: 'BUD 2027 and LO 2026 per SKU and month',
   description: 'Per country, brand, SKU and month: BUD 2027 sell-out in euro (CIF 2027 and CIF 2026) and units with the part from new launches, LO 2026 (ACT + YTG) and ACT 2025. BUD 2027 SKUs are listed under their matched 2026 SKU name (or their own name when they have no 2026 match), so the SKU filter works on both files.',
   fn: (bud27, plan) => {
+    const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1;
     const acc = new Map(), r2 = (v) => Math.round(v * 100) / 100;
     const get = (co, br, cls, sku, mo) => {
       const id = co + '|' + br + '|' + sku + '|' + mo; let a = acc.get(id);
-      if (!a) { a = { id, country: co, brand: br, cls, sku, month: mo, b27_eur: 0, b27_eur26: 0, b27_units: 0, new_eur: 0, new_eur26: 0, new_units: 0, lo26_eur: 0, lo26_units: 0, fy25_eur: 0, fy25_units: 0 }; acc.set(id, a); }
+      if (!a) { a = { id, country: co, brand: br, cls, sku, month: mo, b27_eur: 0, b27_eur26: 0, b27_units: 0, b27_pat: 0, new_eur: 0, new_eur26: 0, new_units: 0, new_pat: 0, lo26_eur: 0, lo26_units: 0, lo26_pat: 0, fy25_eur: 0, fy25_units: 0, fy25_pat: 0 }; acc.set(id, a); }
       if (!a.cls && cls) a.cls = cls; return a;
     };
     for (const r of bud27) {
       const a = get(r.country, r.brand, r.cls, r.lo_sku || r.sku, +r.month);
-      a.b27_eur += +r.eur_cif27 || 0; a.b27_eur26 += +r.eur_cif26 || 0; a.b27_units += +r.units || 0;
-      if (r.launch === 'New Launches') { a.new_eur += +r.eur_cif27 || 0; a.new_eur26 += +r.eur_cif26 || 0; a.new_units += +r.units || 0; }
+      a.b27_eur += +r.eur_cif27 || 0; a.b27_eur26 += +r.eur_cif26 || 0; a.b27_units += +r.units || 0; a.b27_pat += (+r.units || 0) * PF(r.brand, r.sku);
+      if (r.launch === 'New Launches') { a.new_eur += +r.eur_cif27 || 0; a.new_eur26 += +r.eur_cif26 || 0; a.new_units += +r.units || 0; a.new_pat += (+r.units || 0) * PF(r.brand, r.sku); }
     }
     for (const r of plan) {
       if (+r.year !== 2026 && +r.year !== 2025) continue;
       const a = get(r.country, r.brand, r.class, r.sku, +r.month);
-      if (+r.year === 2026) { a.lo26_eur += (+r.act_eur || 0) + (+r.ytg_eur || 0); a.lo26_units += (+r.act_units || 0) + (+r.ytg_units || 0); }
-      else { a.fy25_eur += +r.act_eur || 0; a.fy25_units += +r.act_units || 0; }
+      if (+r.year === 2026) { a.lo26_eur += (+r.act_eur || 0) + (+r.ytg_eur || 0); a.lo26_units += (+r.act_units || 0) + (+r.ytg_units || 0); a.lo26_pat += ((+r.act_units || 0) + (+r.ytg_units || 0)) * PF(r.brand, r.sku); }
+      else { a.fy25_eur += +r.act_eur || 0; a.fy25_units += +r.act_units || 0; a.fy25_pat += (+r.act_units || 0) * PF(r.brand, r.sku); }
     }
     return [...acc.values()].filter((a) => a.b27_eur || a.b27_units || a.lo26_eur || a.lo26_units || a.fy25_eur || a.fy25_units)
       .map((a) => { for (const k of Object.keys(a)) if (typeof a[k] === 'number' && k !== 'month') a[k] = r2(a[k]); return a; });
@@ -1225,20 +1229,21 @@ dash.calc('bud27_sku', {
   title: 'BUD 2027 per SKU with CIF prices',
   description: 'Per country, brand and BUD 2027 SKU: BUD 2027 sell-out value (CIF 2027 and CIF 2026) and units, CIF price per unit in local currency for 2026 and 2027 and its change, the price impact in euro, and the matching 2026 SKU in the ACT/BUD/YTG file with its LO 2026 (ACT + YTG). SKU names differ between the two files, so each BUD 2027 SKU was matched by name within the same country and brand; the match score (0 to 1) shows how close the names are. 2026 SKUs with no BUD 2027 line are listed as "Not in BUD 27".',
   fn: (bud27, plan) => {
+    const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1;
     const acc = new Map(), r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 10000) / 10000;
     for (const r of bud27) {
       const id = r.country + '|' + r.brand + '|' + r.sku;
       let a = acc.get(id);
-      if (!a) { a = { id, country: r.country, brand: r.brand, cls: r.cls, segment: r.segment || '', sku: r.sku, launch: r.launch, currency: r.currency, lo_sku: r.lo_sku || '', match: +r.match || null, b27_eur: 0, b27_eur26: 0, b27_units: 0, c26: 0, c27: 0, cu: 0 }; acc.set(id, a); }
+      if (!a) { a = { id, country: r.country, brand: r.brand, cls: r.cls, segment: r.segment || '', sku: r.sku, launch: r.launch, currency: r.currency, lo_sku: r.lo_sku || '', match: +r.match || null, b27_eur: 0, b27_eur26: 0, b27_units: 0, b27_pat: 0, c26: 0, c27: 0, cu: 0 }; acc.set(id, a); }
       const u = +r.units || 0;
-      a.b27_eur += +r.eur_cif27 || 0; a.b27_eur26 += +r.eur_cif26 || 0; a.b27_units += u;
+      a.b27_eur += +r.eur_cif27 || 0; a.b27_eur26 += +r.eur_cif26 || 0; a.b27_units += u; a.b27_pat = (a.b27_pat || 0) + u * PF(r.brand, r.sku);
       if (+r.cif27_lc > 0) { a.c27 += +r.cif27_lc * Math.max(u, 0.001); a.c26 += (+r.cif26_lc || 0) * Math.max(u, 0.001); a.cu += Math.max(u, 0.001); }
     }
     const lo = new Map();
     for (const r of plan) if (+r.year === 2026) {
       const k = r.country + '|' + r.brand + '|' + r.sku;
-      let a = lo.get(k); if (!a) { a = { country: r.country, brand: r.brand, cls: r.class, sku: r.sku, eur: 0, units: 0 }; lo.set(k, a); }
-      a.eur += (+r.act_eur || 0) + (+r.ytg_eur || 0); a.units += (+r.act_units || 0) + (+r.ytg_units || 0);
+      let a = lo.get(k); if (!a) { a = { country: r.country, brand: r.brand, cls: r.class, sku: r.sku, eur: 0, units: 0, pat: 0 }; lo.set(k, a); }
+      a.eur += (+r.act_eur || 0) + (+r.ytg_eur || 0); a.units += (+r.act_units || 0) + (+r.ytg_units || 0); a.pat += ((+r.act_units || 0) + (+r.ytg_units || 0)) * PF(r.brand, r.sku);
     }
     const used = new Set(), out = [];
     for (const a of acc.values()) {
@@ -1246,13 +1251,13 @@ dash.calc('bud27_sku', {
       if (l) used.add(a.country + '|' + a.brand + '|' + a.lo_sku);
       const c26 = a.cu ? a.c26 / a.cu : null, c27 = a.cu ? a.c27 / a.cu : null;
       out.push({ id: a.id, country: a.country, brand: a.brand, cls: a.cls, segment: a.segment, sku: a.sku, launch: a.launch, currency: a.currency, lo_sku: a.lo_sku, match: a.match,
-        b27_eur: r2(a.b27_eur), b27_eur26: r2(a.b27_eur26), b27_units: r2(a.b27_units), price_eff: c26 > 0 ? r2(a.b27_eur - a.b27_eur26) : null,
+        b27_eur: r2(a.b27_eur), b27_eur26: r2(a.b27_eur26), b27_units: r2(a.b27_units), b27_pat: r2(a.b27_pat || 0), price_eff: c26 > 0 ? r2(a.b27_eur - a.b27_eur26) : null,
         cif26_lc: c26 === null ? null : r4(c26), cif27_lc: c27 === null ? null : r4(c27), price_chg: c26 > 0 ? r4(c27 / c26 - 1) : null,
-        lo26_eur: l ? r2(l.eur) : null, lo26_units: l ? r2(l.units) : null,
+        lo26_eur: l ? r2(l.eur) : null, lo26_units: l ? r2(l.units) : null, lo26_pat: l ? r2(l.pat) : null,
         g_eur: l && l.eur > 0 ? r4(a.b27_eur / l.eur - 1) : null, g_units: l && l.units > 0 ? r4(a.b27_units / l.units - 1) : null });
     }
     for (const [k, l] of lo) if (!used.has(k) && (l.eur || l.units)) out.push({ id: k + '|LO', country: l.country, brand: l.brand, cls: l.cls, segment: ({ Specialty: 'Sx', Generic: 'Gx', 'Consumer Health': 'CHC' })[l.cls] || '', sku: l.sku, launch: 'Not in BUD 27', currency: '', lo_sku: l.sku, match: null,
-      b27_eur: 0, b27_eur26: 0, b27_units: 0, price_eff: 0, cif26_lc: null, cif27_lc: null, price_chg: null, lo26_eur: r2(l.eur), lo26_units: r2(l.units), g_eur: l.eur > 0 ? -1 : null, g_units: l.units > 0 ? -1 : null });
+      b27_eur: 0, b27_eur26: 0, b27_units: 0, b27_pat: 0, price_eff: 0, cif26_lc: null, cif27_lc: null, price_chg: null, lo26_eur: r2(l.eur), lo26_units: r2(l.units), lo26_pat: r2(l.pat), g_eur: l.eur > 0 ? -1 : null, g_units: l.units > 0 ? -1 : null });
     return out;
   },
 });
@@ -1281,15 +1286,16 @@ dash.calc('yearly', {
   title: 'Yearly totals per brand: 2024, LO 2026 and BUD 2027',
   description: 'Per country and brand, in euro and units: full-year 2024 sales (IMS), LO 2026 (ACT 2026 + YTG, budget file) and BUD 2027 (sell-out at CIF 2027), with the number of SKUs sold or planned in each year (2024 and 2025 from IMS, LO 2026 from the budget file, BUD 2027 from the BUD 2027 export). Full-year 2025 values come from the monthly sales trend. Used for the year-on-year trend on the overview.',
   fn: (sales_2024, plan, bud27, sales, sales_bh_jo, sales_lb_2025, sales_lb_2025_h2) => {
+    const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1;
     const CLS = new Map(plan.map((r) => [r.brand, r.class]));
     const acc = new Map(), r2 = (v) => Math.round(v * 100) / 100;
-    const get = (co, br, cls) => { const id = co + '|' + br; let a = acc.get(id); if (!a) { a = { id, country: co, brand: br, cls: cls || CLS.get(br) || 'Unclassified', y24_eur: 0, y24_units: 0, lo26_eur: 0, lo26_units: 0, b27_eur: 0, b27_units: 0, y24_skus: 0, y25_skus: 0, lo26_skus: 0, b27_skus: 0 }; acc.set(id, a); } return a; };
+    const get = (co, br, cls) => { const id = co + '|' + br; let a = acc.get(id); if (!a) { a = { id, country: co, brand: br, cls: cls || CLS.get(br) || 'Unclassified', y24_eur: 0, y24_units: 0, lo26_eur: 0, lo26_units: 0, lo26_pat: 0, b27_eur: 0, b27_units: 0, b27_pat: 0, y24_skus: 0, y25_skus: 0, lo26_skus: 0, b27_skus: 0 }; acc.set(id, a); } return a; };
     for (const r of sales_2024) { const a = get(r.country, r.brand); a.y24_eur += +r.value_eur || 0; a.y24_units += +r.units || 0; a.y24_skus += +r.skus || 0; }
     const sku = { y25: new Map(), lo26: new Map(), b27: new Map() };
     const addSku = (k, co, br, cls, s, v) => { const key = co + '|' + br + '|' + s; const o = sku[k].get(key) || { co, br, cls, v: 0 }; o.v += v; sku[k].set(key, o); };
     for (const r of sales.concat(sales_bh_jo, sales_lb_2025, sales_lb_2025_h2)) if (+r.year === 2025) addSku('y25', r.country || 'Saudi Arabia', r.brand, null, r.sku, +r.value_eur || 0);
-    for (const r of plan) if (+r.year === 2026) { const a = get(r.country, r.brand, r.class); a.lo26_eur += (+r.act_eur || 0) + (+r.ytg_eur || 0); a.lo26_units += (+r.act_units || 0) + (+r.ytg_units || 0); addSku('lo26', r.country, r.brand, r.class, r.sku, (+r.act_eur || 0) + (+r.ytg_eur || 0)); }
-    for (const r of bud27) { const a = get(r.country, r.brand, r.cls); a.b27_eur += +r.eur_cif27 || 0; a.b27_units += +r.units || 0; addSku('b27', r.country, r.brand, r.cls, r.sku, +r.eur_cif27 || 0); }
+    for (const r of plan) if (+r.year === 2026) { const a = get(r.country, r.brand, r.class); a.lo26_eur += (+r.act_eur || 0) + (+r.ytg_eur || 0); a.lo26_units += (+r.act_units || 0) + (+r.ytg_units || 0); a.lo26_pat += ((+r.act_units || 0) + (+r.ytg_units || 0)) * PF(r.brand, r.sku); addSku('lo26', r.country, r.brand, r.class, r.sku, (+r.act_eur || 0) + (+r.ytg_eur || 0)); }
+    for (const r of bud27) { const a = get(r.country, r.brand, r.cls); a.b27_eur += +r.eur_cif27 || 0; a.b27_units += +r.units || 0; a.b27_pat += (+r.units || 0) * PF(r.brand, r.sku); addSku('b27', r.country, r.brand, r.cls, r.sku, +r.eur_cif27 || 0); }
     for (const k of Object.keys(sku)) for (const o of sku[k].values()) if (o.v > 0) get(o.co, o.br, o.cls)[k + '_skus'] += 1;
     return [...acc.values()].map((a) => { for (const k of Object.keys(a)) if (typeof a[k] === 'number') a[k] = r2(a[k]); return a; });
   },
@@ -1301,7 +1307,7 @@ dash.calc('kpi', {
   description: 'YTD 2026 vs the same months of 2025, full-year 2025, monthly average and buying customers (net units above zero), for every country, product class, brand, SKU, channel and region choice.',
   fn: (sales, sales_bh_jo, sales_lb_2025, sales_lb_2025_h2, sales_lb_2026, plan) => {
     const PAIN = ['Versatis', 'Proxen', 'Zaldiar', 'Tramal', 'Qutenza', 'Actipatch', 'Radian'];
-    const M = ['eur', 'units', 'loc'];
+    const M = ['eur', 'units', 'loc', 'pat']; const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1;
     const r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 10000) / 10000;
     const rows = sales.concat(sales_bh_jo, sales_lb_2025, sales_lb_2025_h2, sales_lb_2026);
     const CLS = new Map(plan.map((r) => [r.brand, r.class]));
@@ -1311,8 +1317,8 @@ dash.calc('kpi', {
       const per = +r.year === 2026 ? 'ytd26' : +r.month <= lm ? 'ytd25' : 'rest25', co = r.country || 'Saudi Arabia';
       const key = [co, r.brand, r.sku, r.channel, r.region, per].join('\u0001');
       let p = pre.get(key);
-      if (!p) { p = { co, brand: r.brand, sku: r.sku, channel: r.channel, region: r.region, per, eur: 0, units: 0, loc: 0 }; pre.set(key, p); }
-      p.eur += +r.value_eur || 0; p.units += +r.units || 0; p.loc += +(r.value_local ?? r.value_sar) || 0;
+      if (!p) { p = { co, brand: r.brand, sku: r.sku, channel: r.channel, region: r.region, per, eur: 0, units: 0, loc: 0, pat: 0 }; pre.set(key, p); }
+      p.eur += +r.value_eur || 0; p.units += +r.units || 0; p.loc += +(r.value_local ?? r.value_sar) || 0; p.pat += (+r.units || 0) * PF(r.brand, r.sku);
       if (per === 'rest25') continue;
       for (const s of ['All brands', r.brand, 'SKU:' + r.sku, 'CLASS:' + (CLS.get(r.brand) || 'Unclassified')].concat(PAIN.includes(r.brand) ? ['Pain portfolio'] : [])) {
         const ck = co + '\u0001' + s + '\u0001' + r.customer + '\u0001' + per;
@@ -1364,12 +1370,13 @@ dash.calc('trend', {
     const PAIN = ['Versatis', 'Proxen', 'Zaldiar', 'Tramal', 'Qutenza', 'Actipatch', 'Radian'];
     const rows = sales.concat(sales_bh_jo, sales_lb_2025, sales_lb_2025_h2, sales_lb_2026);
     const CLS = new Map(plan.map((r) => [r.brand, r.class]));
+    const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1;
     const pre = new Map();
     for (const r of rows) {
       const co = r.country || 'Saudi Arabia', key = [co, r.brand, r.sku, r.channel, r.region, r.year, r.month].join('\u0001');
       let p = pre.get(key);
-      if (!p) { p = { co, brand: r.brand, sku: r.sku, channel: r.channel, region: r.region, year: +r.year, month: +r.month, eur: 0, units: 0, loc: 0 }; pre.set(key, p); }
-      p.eur += +r.value_eur || 0; p.units += +r.units || 0; p.loc += +(r.value_local ?? r.value_sar) || 0;
+      if (!p) { p = { co, brand: r.brand, sku: r.sku, channel: r.channel, region: r.region, year: +r.year, month: +r.month, eur: 0, units: 0, loc: 0, pat: 0 }; pre.set(key, p); }
+      p.eur += +r.value_eur || 0; p.units += +r.units || 0; p.loc += +(r.value_local ?? r.value_sar) || 0; p.pat += (+r.units || 0) * PF(r.brand, r.sku);
     }
     const acc = new Map();
     for (const p of pre.values()) {
@@ -1377,11 +1384,11 @@ dash.calc('trend', {
       for (const k of ['All countries', p.co]) for (const s of scopes) for (const c of ['All', p.channel]) for (const g of ['All', p.region]) {
         const combo = k + '|' + s + '|' + c + '|' + g, id = combo + '|' + p.year + '|' + p.month;
         let a = acc.get(id);
-        if (!a) { a = { id, combo, year: p.year, month: p.month, eur: 0, units: 0, loc: 0 }; acc.set(id, a); }
-        a.eur += p.eur; a.units += p.units; a.loc += p.loc;
+        if (!a) { a = { id, combo, year: p.year, month: p.month, eur: 0, units: 0, loc: 0, pat: 0 }; acc.set(id, a); }
+        a.eur += p.eur; a.units += p.units; a.loc += p.loc; a.pat += p.pat;
       }
     }
-    return [...acc.values()].map((a) => ({ ...a, eur: Math.round(a.eur * 100) / 100, units: Math.round(a.units * 100) / 100,
+    return [...acc.values()].map((a) => ({ ...a, eur: Math.round(a.eur * 100) / 100, units: Math.round(a.units * 100) / 100, pat: Math.round(a.pat * 100) / 100,
       loc: a.combo.startsWith('All countries|') ? null : Math.round(a.loc * 100) / 100 }));
   },
 });
@@ -1392,7 +1399,7 @@ dash.calc('brands', {
   description: 'Per brand, for every country, channel and region choice: full-year 2025, YTD 2025 and 2026, growth, change, share of all brands and contribution to growth.',
   fn: (sales, sales_bh_jo, sales_lb_2025, sales_lb_2025_h2, sales_lb_2026, plan) => {
     const PAIN = ['Versatis', 'Proxen', 'Zaldiar', 'Tramal', 'Qutenza', 'Actipatch', 'Radian'];
-    const M = ['eur', 'units', 'loc'];
+    const M = ['eur', 'units', 'loc', 'pat']; const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1;
     const r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 10000) / 10000;
     const rows = sales.concat(sales_bh_jo, sales_lb_2025, sales_lb_2025_h2, sales_lb_2026);
     const CLS = new Map(plan.map((r) => [r.brand, r.class]));
@@ -1402,8 +1409,8 @@ dash.calc('brands', {
       const per = +r.year === 2026 ? 'ytd26' : +r.month <= lm ? 'ytd25' : 'rest25', co = r.country || 'Saudi Arabia';
       const key = [co, r.brand, r.channel, r.region, per].join('\u0001');
       let p = pre.get(key);
-      if (!p) { p = { co, brand: r.brand, channel: r.channel, region: r.region, per, eur: 0, units: 0, loc: 0 }; pre.set(key, p); }
-      p.eur += +r.value_eur || 0; p.units += +r.units || 0; p.loc += +(r.value_local ?? r.value_sar) || 0;
+      if (!p) { p = { co, brand: r.brand, channel: r.channel, region: r.region, per, eur: 0, units: 0, loc: 0, pat: 0 }; pre.set(key, p); }
+      p.eur += +r.value_eur || 0; p.units += +r.units || 0; p.loc += +(r.value_local ?? r.value_sar) || 0; p.pat += (+r.units || 0) * PF(r.brand, r.sku);
     }
     const acc = new Map(), tot = new Map();
     const zero = (o) => { for (const m of M) o['fy25_' + m] = o['ytd25_' + m] = o['ytd26_' + m] = 0; return o; };
@@ -1435,7 +1442,7 @@ dash.calc('skus', {
   description: 'Per SKU, for every country, product class, brand, channel and region choice: full-year 2025, YTD 2025 and 2026, growth, change, share of the selection and contribution to growth.',
   fn: (sales, sales_bh_jo, sales_lb_2025, sales_lb_2025_h2, sales_lb_2026, plan) => {
     const PAIN = ['Versatis', 'Proxen', 'Zaldiar', 'Tramal', 'Qutenza', 'Actipatch', 'Radian'];
-    const M = ['eur', 'units', 'loc'];
+    const M = ['eur', 'units', 'loc', 'pat']; const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1;
     const r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 10000) / 10000;
     const rows = sales.concat(sales_bh_jo, sales_lb_2025, sales_lb_2025_h2, sales_lb_2026);
     const CLS = new Map(plan.map((r) => [r.brand, r.class]));
@@ -1445,8 +1452,8 @@ dash.calc('skus', {
       const per = +r.year === 2026 ? 'ytd26' : +r.month <= lm ? 'ytd25' : 'rest25', co = r.country || 'Saudi Arabia';
       const key = [co, r.brand, r.sku, r.channel, r.region, per].join('\u0001');
       let p = pre.get(key);
-      if (!p) { p = { co, brand: r.brand, sku: r.sku, channel: r.channel, region: r.region, per, eur: 0, units: 0, loc: 0 }; pre.set(key, p); }
-      p.eur += +r.value_eur || 0; p.units += +r.units || 0; p.loc += +(r.value_local ?? r.value_sar) || 0;
+      if (!p) { p = { co, brand: r.brand, sku: r.sku, channel: r.channel, region: r.region, per, eur: 0, units: 0, loc: 0, pat: 0 }; pre.set(key, p); }
+      p.eur += +r.value_eur || 0; p.units += +r.units || 0; p.loc += +(r.value_local ?? r.value_sar) || 0; p.pat += (+r.units || 0) * PF(r.brand, r.sku);
     }
     const acc = new Map(), tot = new Map();
     const zero = (o) => { for (const m of M) o['fy25_' + m] = o['ytd25_' + m] = o['ytd26_' + m] = 0; return o; };
@@ -1481,7 +1488,7 @@ dash.calc('mix', {
   description: 'YTD 2025 and 2026 per country, channel, region and distributor, for every country, product class, brand, SKU, channel and region choice.',
   fn: (sales, sales_bh_jo, sales_lb_2025, sales_lb_2025_h2, sales_lb_2026, plan) => {
     const PAIN = ['Versatis', 'Proxen', 'Zaldiar', 'Tramal', 'Qutenza', 'Actipatch', 'Radian'];
-    const M = ['eur', 'units', 'loc'];
+    const M = ['eur', 'units', 'loc', 'pat']; const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1;
     const r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 10000) / 10000;
     const rows = sales.concat(sales_bh_jo, sales_lb_2025, sales_lb_2025_h2, sales_lb_2026);
     const CLS = new Map(plan.map((r) => [r.brand, r.class]));
@@ -1492,8 +1499,8 @@ dash.calc('mix', {
       if (!per) continue;
       const co = r.country || 'Saudi Arabia', key = [co, r.brand, r.sku, r.channel, r.region, r.distributor, per].join('\u0001');
       let p = pre.get(key);
-      if (!p) { p = { co, brand: r.brand, sku: r.sku, channel: r.channel, region: r.region, distributor: r.distributor, per, eur: 0, units: 0, loc: 0 }; pre.set(key, p); }
-      p.eur += +r.value_eur || 0; p.units += +r.units || 0; p.loc += +(r.value_local ?? r.value_sar) || 0;
+      if (!p) { p = { co, brand: r.brand, sku: r.sku, channel: r.channel, region: r.region, distributor: r.distributor, per, eur: 0, units: 0, loc: 0, pat: 0 }; pre.set(key, p); }
+      p.eur += +r.value_eur || 0; p.units += +r.units || 0; p.loc += +(r.value_local ?? r.value_sar) || 0; p.pat += (+r.units || 0) * PF(r.brand, r.sku);
     }
     const acc = new Map();
     for (const p of pre.values()) {
@@ -1545,13 +1552,14 @@ dash.calc('sales_mbase', {
   description: 'All account files joined and summed per country, product class, brand, SKU, channel, region, distributor, year and month; the single-month calculations start from it.',
   fn: (sales, sales_bh_jo, sales_lb_2025, sales_lb_2025_h2, sales_lb_2026, plan) => {
     const CLS = new Map(plan.map((r) => [r.brand, r.class]));
+    const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1;
     const rows = sales.concat(sales_bh_jo, sales_lb_2025, sales_lb_2025_h2, sales_lb_2026);
     const acc = new Map();
     for (const r of rows) {
       const co = r.country || 'Saudi Arabia', key = [co, r.sku, r.channel, r.region, r.distributor, r.year, r.month].join('\u0001');
       let a = acc.get(key);
-      if (!a) { a = { country: co, cls: CLS.get(r.brand) || 'Unclassified', brand: r.brand, sku: r.sku, channel: r.channel, region: r.region, distributor: r.distributor, year: +r.year, month: +r.month, eur: 0, units: 0, loc: 0 }; acc.set(key, a); }
-      a.eur += +r.value_eur || 0; a.units += +r.units || 0; a.loc += +(r.value_local ?? r.value_sar) || 0;
+      if (!a) { a = { country: co, cls: CLS.get(r.brand) || 'Unclassified', brand: r.brand, sku: r.sku, channel: r.channel, region: r.region, distributor: r.distributor, year: +r.year, month: +r.month, eur: 0, units: 0, loc: 0, pat: 0 }; acc.set(key, a); }
+      a.eur += +r.value_eur || 0; a.units += +r.units || 0; a.loc += +(r.value_local ?? r.value_sar) || 0; a.pat += (+r.units || 0) * PF(r.brand, r.sku);
     }
     return [...acc.values()];
   },
@@ -1562,7 +1570,7 @@ dash.calc('kpi_m', {
   description: 'For each month: sales that month in 2026 vs the same month of 2025, full-year 2025, run rate against the 2025 monthly average and buying customers (net units above zero; not counted for a single SKU), for every country, product class, brand, SKU, channel and region choice.',
   fn: (sales, sales_bh_jo, sales_lb_2025, sales_lb_2025_h2, sales_lb_2026, plan, sales_mbase) => {
     const PAIN = ['Versatis', 'Proxen', 'Zaldiar', 'Tramal', 'Qutenza', 'Actipatch', 'Radian'];
-    const M = ['eur', 'units', 'loc'];
+    const M = ['eur', 'units', 'loc', 'pat']; const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1;
     const r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 10000) / 10000;
     const rows = sales.concat(sales_bh_jo, sales_lb_2025, sales_lb_2025_h2, sales_lb_2026);
     const CLS = new Map(plan.map((r) => [r.brand, r.class]));
@@ -1573,7 +1581,7 @@ dash.calc('kpi_m', {
       const scopes = ['All brands', r.brand, 'SKU:' + r.sku, 'CLASS:' + r.cls].concat(PAIN.includes(r.brand) ? ['Pain portfolio'] : []);
       for (const s of scopes) {
         const tail = co + '|' + s + '|' + r.channel + '|' + r.region;
-        if (y === 2025) { let f = fy.get(tail); if (!f) { f = { eur: 0, units: 0, loc: 0 }; fy.set(tail, f); } for (const m of M) f[m] += r[m]; }
+        if (y === 2025) { let f = fy.get(tail); if (!f) { f = { eur: 0, units: 0, loc: 0, pat: 0 }; fy.set(tail, f); } for (const m of M) f[m] += r[m]; }
         if (mo > lm) continue;
         const P = 'M' + mo, key = P + '|' + tail;
         let f = fine.get(key);
@@ -1636,7 +1644,7 @@ dash.calc('brands_m', {
   description: 'For each month and brand: sales that month in 2026 and 2025, full-year 2025, growth, change, share of all brands and contribution to growth, for every country, channel and region choice.',
   fn: (sales_mbase) => {
     const PAIN = ['Versatis', 'Proxen', 'Zaldiar', 'Tramal', 'Qutenza', 'Actipatch', 'Radian'];
-    const M = ['eur', 'units', 'loc'];
+    const M = ['eur', 'units', 'loc', 'pat']; const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1;
     const r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 10000) / 10000;
     const rows = sales_mbase;
     const CLS = new Map(rows.map((r) => [r.brand, r.cls]));
@@ -1646,7 +1654,7 @@ dash.calc('brands_m', {
     for (const r of rows) {
       const y = +r.year, mo = +r.month, co = r.country || 'Saudi Arabia';
       const v = r;
-      if (y === 2025) { const k = co + '|' + r.channel + '|' + r.region + '|' + r.brand; let f = fy.get(k); if (!f) { f = { eur: 0, units: 0, loc: 0 }; fy.set(k, f); } for (const m of M) f[m] += v[m]; }
+      if (y === 2025) { const k = co + '|' + r.channel + '|' + r.region + '|' + r.brand; let f = fy.get(k); if (!f) { f = { eur: 0, units: 0, loc: 0, pat: 0 }; fy.set(k, f); } for (const m of M) f[m] += v[m]; }
       if (mo > lm) continue;
       const P = 'M' + mo, f = cell(P + '|' + co + '|' + r.channel + '|' + r.region + '|' + r.brand, { P, co, ch: r.channel, rg: r.region, brand: r.brand });
       for (const m of M) f[(y === 2026 ? 'ytd26_' : 'ytd25_') + m] += v[m];
@@ -1682,7 +1690,7 @@ dash.calc('skus_m', {
   description: 'For each month and SKU: sales that month in 2026 and 2025, full-year 2025, growth, change, share of the selection and contribution to growth, for every country, product class, brand, channel and region choice.',
   fn: (sales_mbase) => {
     const PAIN = ['Versatis', 'Proxen', 'Zaldiar', 'Tramal', 'Qutenza', 'Actipatch', 'Radian'];
-    const M = ['eur', 'units', 'loc'];
+    const M = ['eur', 'units', 'loc', 'pat']; const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1;
     const r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 10000) / 10000;
     const rows = sales_mbase;
     const CLS = new Map(rows.map((r) => [r.brand, r.cls]));
@@ -1693,7 +1701,7 @@ dash.calc('skus_m', {
       const y = +r.year, mo = +r.month, co = r.country || 'Saudi Arabia';
       const v = r;
       const base = { co, ch: r.channel, rg: r.region, brand: r.brand, sku: r.sku };
-      if (y === 2025) { const k = co + '|' + r.channel + '|' + r.region + '|' + r.sku; let f = fy.get(k); if (!f) { f = { eur: 0, units: 0, loc: 0 }; fy.set(k, f); } for (const m of M) f[m] += v[m]; }
+      if (y === 2025) { const k = co + '|' + r.channel + '|' + r.region + '|' + r.sku; let f = fy.get(k); if (!f) { f = { eur: 0, units: 0, loc: 0, pat: 0 }; fy.set(k, f); } for (const m of M) f[m] += v[m]; }
       if (mo > lm) continue;
       const f = cell('M' + mo + '|' + co + '|' + r.channel + '|' + r.region + '|' + r.sku, { ...base, P: 'M' + mo });
       for (const m of M) f[(y === 2026 ? 'ytd26_' : 'ytd25_') + m] += v[m];
@@ -1732,7 +1740,7 @@ dash.calc('mix_m', {
   description: 'For each month: 2026 and 2025 sales that month per country, channel, region and distributor, for every country, product class, brand, channel and region choice (not per SKU).',
   fn: (sales_mbase) => {
     const PAIN = ['Versatis', 'Proxen', 'Zaldiar', 'Tramal', 'Qutenza', 'Actipatch', 'Radian'];
-    const M = ['eur', 'units', 'loc'];
+    const M = ['eur', 'units', 'loc', 'pat']; const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1;
     const r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 10000) / 10000;
     const rows = sales_mbase;
     const CLS = new Map(rows.map((r) => [r.brand, r.cls]));
@@ -1779,7 +1787,7 @@ dash.calc('customers_m', {
   description: 'For each month, country, customer (or parent group in KSA) and product class or brand choice (not per SKU): sales that month in 2026 and 2025, growth, change, share of the country total and contribution to growth.',
   fn: (sales, sales_bh_jo, sales_lb_2025, sales_lb_2025_h2, sales_lb_2026, plan) => {
     const PAIN = ['Versatis', 'Proxen', 'Zaldiar', 'Tramal', 'Qutenza', 'Actipatch', 'Radian'];
-    const M = ['eur', 'units', 'loc'];
+    const M = ['eur', 'units', 'loc', 'pat']; const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1;
     const r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 10000) / 10000;
     const rows = sales.concat(sales_bh_jo, sales_lb_2025, sales_lb_2025_h2, sales_lb_2026);
     const CLS = new Map(plan.map((r) => [r.brand, r.class]));
@@ -1790,7 +1798,7 @@ dash.calc('customers_m', {
       const y = +r.year, mo = +r.month;
       if (mo > lm) continue;
       const co = r.country || 'Saudi Arabia', P = 'M' + mo, fld = y === 2026 ? 'ytd26_' : 'ytd25_';
-      const v = { eur: +r.value_eur || 0, units: +r.units || 0, loc: +(r.value_local ?? r.value_sar) || 0 };
+      const v = { eur: +r.value_eur || 0, units: +r.units || 0, loc: +(r.value_local ?? r.value_sar) || 0, pat: (+r.units || 0) * PF(r.brand, r.sku) };
       const scopes = ['All brands', r.brand, 'CLASS:' + (CLS.get(r.brand) || 'Unclassified')].concat(PAIN.includes(r.brand) ? ['Pain portfolio'] : []);
       const levels = co === 'Saudi Arabia' ? ['customer', 'parent'] : ['customer'];
       for (const s of scopes) {
@@ -1828,7 +1836,7 @@ dash.calc('plan_kpi', {
   description: 'Per period (YTD or one month), country, brand or SKU and product class: ACT 2026 vs BUD and vs ACT 2025 for the period, YTG vs BUD for the remaining months, LO 2026 (ACT + YTG) vs BUD FY 2026 and vs FY 2025.',
   fn: (plan) => {
     const PAIN = ['Versatis', 'Proxen', 'Zaldiar', 'Tramal', 'Qutenza', 'Actipatch', 'Radian'];
-    const M = ['eur', 'units'], F = ['fy25', 'act25', 'act26', 'bud_ytd', 'bud_rog', 'bud_fy', 'ytg', 'act26_full'];
+    const M = ['eur', 'units', 'pat'], F = ['fy25', 'act25', 'act26', 'bud_ytd', 'bud_rog', 'bud_fy', 'ytg', 'act26_full']; const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1; const V = (r, f, m) => m === 'pat' ? (+r[f + '_units'] || 0) * PF(r.brand, r.sku) : +r[f + '_' + m];
     const r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 10000) / 10000;
     const lm = Math.max(...plan.filter((r) => +r.year === 2026 && (+r.act_eur || +r.act_units)).map((r) => +r.month));
     const acc = new Map();
@@ -1840,7 +1848,7 @@ dash.calc('plan_kpi', {
         let o = acc.get(id);
         if (!o) { o = { id, period: P, country: c, scope: s, cls: k }; for (const f of F) for (const m of M) o[f + '_' + m] = 0; acc.set(id, o); }
         for (const m of M) {
-          const a = +r['act_' + m], b = +r['bud_' + m], t = +r['ytg_' + m];
+          const a = V(r, 'act', m), b = V(r, 'bud', m), t = V(r, 'ytg', m);
           if (P === 'YTD') {
             if (y === 2025) { o['fy25_' + m] += a; if (mo <= lm) o['act25_' + m] += a; }
             if (y === 2026) { o['act26_' + m] += a; o['act26_full_' + m] += a; o['bud_fy_' + m] += b; o[(mo <= lm ? 'bud_ytd_' : 'bud_rog_') + m] += b; o['ytg_' + m] += t; }
@@ -1874,7 +1882,7 @@ dash.calc('plan_trend', {
   description: 'Per month: ACT 2025, ACT 2026, BUD 2026 and YTG 2026, for every country, brand and product class choice.',
   fn: (plan) => {
     const PAIN = ['Versatis', 'Proxen', 'Zaldiar', 'Tramal', 'Qutenza', 'Actipatch', 'Radian'];
-    const M = ['eur', 'units'];
+    const M = ['eur', 'units', 'pat']; const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1; const V = (r, f, m) => m === 'pat' ? (+r[f + '_units'] || 0) * PF(r.brand, r.sku) : +r[f + '_' + m];
     const acc = new Map();
     for (const r of plan) {
       const y = +r.year, mo = +r.month;
@@ -1884,8 +1892,8 @@ dash.calc('plan_trend', {
         let o = acc.get(id);
         if (!o) { o = { id, combo, month: mo }; for (const m of M) o['act25_' + m] = o['act26_' + m] = o['bud_' + m] = o['ytg_' + m] = 0; acc.set(id, o); }
         for (const m of M) {
-          if (y === 2025) o['act25_' + m] += +r['act_' + m];
-          if (y === 2026) { o['act26_' + m] += +r['act_' + m]; o['bud_' + m] += +r['bud_' + m]; o['ytg_' + m] += +r['ytg_' + m]; }
+          if (y === 2025) o['act25_' + m] += V(r, 'act', m);
+          if (y === 2026) { o['act26_' + m] += V(r, 'act', m); o['bud_' + m] += V(r, 'bud', m); o['ytg_' + m] += V(r, 'ytg', m); }
         }
       }
     }
@@ -1899,7 +1907,7 @@ dash.calc('plan_brands', {
   description: 'Per period (YTD or one month) and brand, for every country and product class choice: FY 2025, ACT YTD, BUD YTD, achievement, YTG, LO 2026, BUD FY 2026, gap and LO growth vs FY 2025.',
   fn: (plan) => {
     const PAIN = ['Versatis', 'Proxen', 'Zaldiar', 'Tramal', 'Qutenza', 'Actipatch', 'Radian'];
-    const M = ['eur', 'units'], F = ['fy25', 'act26', 'bud_ytd', 'bud_fy', 'ytg', 'act26_full'];
+    const M = ['eur', 'units', 'pat'], F = ['fy25', 'act26', 'bud_ytd', 'bud_fy', 'ytg', 'act26_full']; const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1; const V = (r, f, m) => m === 'pat' ? (+r[f + '_units'] || 0) * PF(r.brand, r.sku) : +r[f + '_' + m];
     const r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 10000) / 10000;
     const lm = Math.max(...plan.filter((r) => +r.year === 2026 && (+r.act_eur || +r.act_units)).map((r) => +r.month));
     const acc = new Map();
@@ -1910,10 +1918,10 @@ dash.calc('plan_brands', {
         let o = acc.get(id);
         if (!o) { o = { id, ck, period: P, brand: r.brand, pain: PAIN.includes(r.brand) }; for (const f of F) for (const m of M) o[f + '_' + m] = 0; acc.set(id, o); }
         for (const m of M) {
-          const a = +r['act_' + m], b = +r['bud_' + m];
+          const a = V(r, 'act', m), b = V(r, 'bud', m);
           if (P === 'YTD') {
             if (y === 2025) o['fy25_' + m] += a;
-            if (y === 2026) { o['act26_' + m] += a; o['act26_full_' + m] += a; o['bud_fy_' + m] += b; if (mo <= lm) o['bud_ytd_' + m] += b; o['ytg_' + m] += +r['ytg_' + m]; }
+            if (y === 2026) { o['act26_' + m] += a; o['act26_full_' + m] += a; o['bud_fy_' + m] += b; if (mo <= lm) o['bud_ytd_' + m] += b; o['ytg_' + m] += V(r, 'ytg', m); }
           } else if (y === 2026) { o['act26_' + m] += a; o['bud_ytd_' + m] += b; }
         }
       }
@@ -1940,7 +1948,7 @@ dash.calc('plan_skus', {
   description: 'Per period (YTD or one month) and SKU, for every country, brand and product class choice: FY 2025, ACT YTD, BUD YTD, achievement, YTG, LO 2026, BUD FY 2026, gap and LO growth vs FY 2025.',
   fn: (plan) => {
     const PAIN = ['Versatis', 'Proxen', 'Zaldiar', 'Tramal', 'Qutenza', 'Actipatch', 'Radian'];
-    const M = ['eur', 'units'], F = ['fy25', 'act26', 'bud_ytd', 'bud_fy', 'ytg', 'act26_full'];
+    const M = ['eur', 'units', 'pat'], F = ['fy25', 'act26', 'bud_ytd', 'bud_fy', 'ytg', 'act26_full']; const PF = (b, sk) => b === 'Versatis' ? (/30/.test(sk) ? 30 : 5) : b === 'Qutenza' ? (/2ST|2'S/i.test(sk) ? 2 : 1) : 1; const V = (r, f, m) => m === 'pat' ? (+r[f + '_units'] || 0) * PF(r.brand, r.sku) : +r[f + '_' + m];
     const r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 10000) / 10000;
     const lm = Math.max(...plan.filter((r) => +r.year === 2026 && (+r.act_eur || +r.act_units)).map((r) => +r.month));
     const acc = new Map();
@@ -1952,10 +1960,10 @@ dash.calc('plan_skus', {
         let o = acc.get(id);
         if (!o) { o = { id, combo, period: P, sku: r.sku, brand: r.brand }; for (const f of F) for (const m of M) o[f + '_' + m] = 0; acc.set(id, o); }
         for (const m of M) {
-          const a = +r['act_' + m], b = +r['bud_' + m];
+          const a = V(r, 'act', m), b = V(r, 'bud', m);
           if (P === 'YTD') {
             if (y === 2025) o['fy25_' + m] += a;
-            if (y === 2026) { o['act26_' + m] += a; o['act26_full_' + m] += a; o['bud_fy_' + m] += b; if (mo <= lm) o['bud_ytd_' + m] += b; o['ytg_' + m] += +r['ytg_' + m]; }
+            if (y === 2026) { o['act26_' + m] += a; o['act26_full_' + m] += a; o['bud_fy_' + m] += b; if (mo <= lm) o['bud_ytd_' + m] += b; o['ytg_' + m] += V(r, 'ytg', m); }
           } else if (y === 2026) { o['act26_' + m] += a; o['bud_ytd_' + m] += b; }
         }
       }
@@ -2346,6 +2354,10 @@ dash.calc('iq_coverage', {
     p.oneCountry = p.countries.length === 1 ? p.countries[0] : null;
     p.locOff = !p.oneCountry;
     if (p.locOff && p.metric === 'loc') p.metric = 'eur';
+    /* patches: only when the selection is Versatis and/or Qutenza (by brand, or SKUs of those brands) */
+    const PATB = ['Versatis', 'Qutenza'], selB = p.brands.length ? p.brands : p.skus.map((s) => SKUBRAND.get(s)).filter(Boolean);
+    p.patOk = selB.length > 0 && !isPainSet(p.brands) && selB.every((b) => PATB.includes(b));
+    if (p.metric === 'pat' && !p.patOk) p.metric = 'units';
     curCode = p.oneCountry ? CUR[p.oneCountry] : '';
     p.oneBrand = p.brands.length === 1 && !isPainSet(p.brands) ? p.brands[0] : null;
     p.clsOk = (c) => !p.classes.length || p.classes.includes(c);
@@ -2453,7 +2465,7 @@ dash.calc('iq_coverage', {
   /* ---- adding slices together ---- */
   const IDX = new WeakMap();
   const index = (d) => { let m = IDX.get(d.data); if (!m) { m = new Map(d.data.map((r) => [r.id, r])); IDX.set(d.data, m); } return m; };
-  const M3 = ['eur', 'units', 'loc'];
+  const M3 = ['eur', 'units', 'loc', 'pat'];
   const derive = (o, p, tot) => {
     for (const m of M3) {
       const a = o['ytd25_' + m], c = o['ytd26_' + m];
@@ -2680,6 +2692,7 @@ dash.calc('iq_coverage', {
   };
   const drawControls = (p) => {
     root.querySelectorAll('.sd-controls .sd-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === p.metric)));
+    $('#m-pat').hidden = !p.patOk;
     const lb = $('#m-loc');
     lb.disabled = p.locOff; lb.textContent = p.locOff ? 'Local value' : 'Value ' + curCode;
     lb.title = p.locOff ? 'Pick exactly one country to see its local currency' : '';
@@ -2744,9 +2757,11 @@ dash.calc('iq_coverage', {
     put('k-val', 'ytd26_' + vm, (v) => big(vm, v));
     put('k-val-g', 'g_' + vm, (v) => pct(v) + ' vs ' + PLAB + ' 2025', true);
     put('k-val-py', 'ytd25_' + vm, (v) => big(vm, v));
-    put('k-units', 'ytd26_units', (v) => big('units', v));
-    put('k-units-g', 'g_units', (v) => pct(v) + ' vs ' + PLAB + ' 2025', true);
-    put('k-units-py', 'ytd25_units', (v) => big('units', v));
+    const um = p.metric === 'pat' ? 'pat' : 'units';
+    $('#kpi-units h3').firstChild.nodeValue = (um === 'pat' ? 'Patches' : 'Units') + ' · ';
+    put('k-units', 'ytd26_' + um, (v) => big(um, v));
+    put('k-units-g', 'g_' + um, (v) => pct(v) + ' vs ' + PLAB + ' 2025', true);
+    put('k-units-py', 'ytd25_' + um, (v) => big(um, v));
     put('k-delta', 'd_' + m, (v) => sbig(m, v), true);
     put('k-amc', 'amc26_' + m, (v) => big(m, v));
     put('k-amc-g', 'g_amc_' + m, (v) => pct(v) + ' vs FY 2025 RR', true);
@@ -2765,7 +2780,7 @@ dash.calc('iq_coverage', {
   const planScope = (p) => p.skus.length ? { sc: p.skus.map((s) => 'SKU:' + s), cl: ['All'] }
     : p.brands.length ? { sc: isPainSet(p.brands) ? ['Pain portfolio'] : p.brands, cl: ['All'] }
     : p.classes.length ? { sc: ['All brands'], cl: p.classes } : { sc: ['All brands'], cl: ['All'] };
-  const PM = ['eur', 'units'];
+  const PM = ['eur', 'units', 'pat'];
   const planDerive = (o) => {
     for (const m of PM) {
       const v = (f) => o[f + '_' + m];
@@ -2797,7 +2812,7 @@ dash.calc('iq_coverage', {
     const { d: k, r, id } = planAgg(p), ids = ['k-bud', 'k-budfy', 'k-lo'];
     if (k.status !== 'ok') { ids.forEach((i) => { const el = $('#' + i); el.textContent = '—'; el.classList.toggle('dash-skeleton', k.status === 'loading'); }); return; }
     ids.forEach((i) => $('#' + i).classList.remove('dash-skeleton'));
-    const m = p.metric === 'units' ? 'units' : 'eur', w = id ? 'id=' + enc(id) : null;
+    const m = (p.metric === 'units' || p.metric === 'pat' ? p.metric : 'eur'), w = id ? 'id=' + enc(id) : null;
     const put = (eid, field, txt, ach1) => { const el = $('#' + eid); mark(el, 'plan_kpi', field, w); el.textContent = r ? txt(r[field]) : '—'; el.classList.remove('up', 'down'); if (ach1) tone(el, r && r[field] != null ? r[field] - 1 : 0); };
     put('k-bud', 'bud_ytd_' + m, (v) => big(m, v));
     put('k-bud-ach', 'ach_ytd_' + m, (v) => 'ACT ' + ach(v) + ' of BUD', true);
@@ -3624,7 +3639,7 @@ dash.calc('iq_coverage', {
   };
   /* ACT vs budget for the months chosen (YTD, or the selected months only) */
   const drawYtdGap = (p, box, title, note) => {
-    const m = p.metric === 'units' ? 'units' : 'eur';
+    const m = (p.metric === 'units' || p.metric === 'pat' ? p.metric : 'eur');
     const bySku = !!p.oneBrand || p.skus.length > 0;
     const per = p.monthMode ? PLAB + ' 2026' : 'YTD Jan–' + MON[LM - 1] + ' 2026';
     title.textContent = 'ACT vs budget, ' + per + (bySku ? ', by SKU' : ', by brand');
@@ -3639,7 +3654,7 @@ dash.calc('iq_coverage', {
     gapBars(box, rows, m, { title: 'Gap between ACT and budget', a: 'ACT', b: 'BUD', sku: bySku });
   };
   const drawPlan = (p) => {
-    const m = p.metric === 'units' ? 'units' : 'eur';
+    const m = (p.metric === 'units' || p.metric === 'pat' ? p.metric : 'eur');
     $('#plan-sarnote').hidden = p.metric !== 'loc';
     drawPlanOverview(p);
     drawPlanKpis(p, m);
@@ -4863,7 +4878,7 @@ dash.calc('iq_coverage', {
     for (const r of d.data) if (ks.has(r.sku) && (p.countries.length ? p.countries.includes(r.country) : true)) {
       const id = r.country + '|' + r.brand + (lvl === 'month' ? '|' + r.month : ''); let a = acc.get(id);
       if (!a) { a = { id, country: r.country, brand: r.brand, cls: r.cls, month: lvl === 'month' ? r.month : null }; acc.set(id, a); }
-      for (const f of ['b27_eur', 'b27_eur26', 'b27_units', 'new_eur', 'new_eur26', 'new_units', 'lo26_eur', 'lo26_units', 'fy25_eur', 'fy25_units']) a[f] = (a[f] || 0) + (+r[f] || 0);
+      for (const f of ['b27_eur', 'b27_eur26', 'b27_units', 'b27_pat', 'new_eur', 'new_eur26', 'new_units', 'new_pat', 'lo26_eur', 'lo26_units', 'lo26_pat', 'fy25_eur', 'fy25_units', 'fy25_pat']) a[f] = (a[f] || 0) + (+r[f] || 0);
     }
     return { d, rows: [...acc.values()] };
   };
@@ -4873,7 +4888,7 @@ dash.calc('iq_coverage', {
   const drawBud27 = (p) => {
     const bR = b27Rows(p, 'brand'), db = bR.d, mR = b27Rows(p, 'month'), dm = mR.d, ds = dash.data('bud27_sku');
     const kp = $('#b27-kpis');
-    const u = p.metric === 'units', m = u ? 'units' : 'eur', V = (r, f) => +r[f + '_' + m] || 0;
+    const u = p.metric === 'units' || p.metric === 'pat', m = p.metric === 'pat' ? 'pat' : u ? 'units' : 'eur', UM = p.metric === 'pat' ? 'pat' : 'units', V = (r, f) => +r[f + '_' + m] || 0;
     if (db.status !== 'ok') { kp.replaceChildren(); kp.classList.toggle('dash-skeleton', db.status === 'loading'); return; }
     kp.classList.remove('dash-skeleton');
     const rows = bR.rows, srcB = p.skus.length ? 'bud27_skum' : 'bud27_brand';
@@ -4885,11 +4900,11 @@ dash.calc('iq_coverage', {
     /* brand rows summed over the countries chosen, for the product type chosen */
     const byB = [...d3.group(rows, (r) => r.brand)].map(([b, l]) => {
       const sm = (f) => d3.sum(l, (r) => +r[f] || 0);
-      const nm_ = sm('new_' + m), ne = sm('new_eur'), ne26 = sm('new_eur26'), nu = sm('new_units');
+      const nm_ = sm('new_' + m), ne = sm('new_eur'), ne26 = sm('new_eur26'), nu = sm('new_' + UM);
       const o = { id: 'b27|' + b, brand: b, cls: l[0].cls,
         b27: (ex ? sm('b27_' + m) - nm_ : 0) + (nw ? nm_ : 0), b27_26: (ex ? sm('b27_eur26') - ne26 : 0) + (nw ? ne26 : 0), b27e: (ex ? sm('b27_eur') - ne : 0) + (nw ? ne : 0),
         lo: ex ? sm('lo26_' + m) : 0, loE: ex ? sm('lo26_eur') : 0, fy: ex ? sm('fy25_' + m) : 0, new27: nw ? nm_ : 0, ne26: nw ? ne26 : 0, ne27: nw ? ne : 0,
-        b27u: (ex ? sm('b27_units') - nu : 0) + (nw ? nu : 0), lou: ex ? sm('lo26_units') : 0,
+        b27u: (ex ? sm('b27_' + UM) - nu : 0) + (nw ? nu : 0), lou: ex ? sm('lo26_' + UM) : 0,
         price: ex ? (sm('b27_eur') - ne) - (sm('b27_eur26') - ne26) : 0 };
       o.g = o.lo > 0 ? o.b27 / o.lo - 1 : null;
       o.gc = o.loE > 0 ? (o.b27e - o.price) / o.loE - 1 : null;
@@ -4913,11 +4928,11 @@ dash.calc('iq_coverage', {
     };
     const g = lo > 0 ? b27 / lo - 1 : null, gc = loE > 0 ? (b27e - price) / loE - 1 : null, gu = lou > 0 ? b27u / lou - 1 : null;
     kp.replaceChildren(
-      tile('BUD 2027' + (u ? ' · units' : ' · CIF 2027'), big(m, b27), u ? 'Final quantity 2027' : 'Final Amount EURO 2027 at 2027 CIF prices', null, PT === 'new' ? null : [pct(g) + ' vs LO 2026', g]),
+      tile('BUD 2027' + (u ? ' · ' + (UM === 'pat' ? 'patches' : 'units') : ' · CIF 2027'), big(m, b27), u ? (UM === 'pat' ? 'Final quantity 2027 × patches per pack' : 'Final quantity 2027') : 'Final Amount EURO 2027 at 2027 CIF prices', null, PT === 'new' ? null : [pct(g) + ' vs LO 2026', g]),
       tile('LO 2026', ex ? big(m, lo) : '—', ex ? 'ACT Jan–' + MON[LM - 1] + ' + YTG ' + (LM < 12 ? MON[LM] + '–Dec' : '') : 'New launches have no 2026 sales'),
       tile('CIF price impact', ex ? sbig('eur', price) : '—', ex ? 'Existing products, 2027 vs 2026 CIF (' + pct(contE26 > 0 ? price / contE26 : null) + ')' : 'New launches have no 2026 CIF', ex ? price : null),
       tile('New launches', nw ? big(m, newV) : '—', nw ? (b27 ? shr(newV / b27) : '—') + ' of BUD 2027' : 'Not included: existing products only'),
-      tile('Units', big('units', b27u), 'LO 2026: ' + big('units', lou), null, [pct(gu) + ' vs LO 2026', gu]));
+      tile(UM === 'pat' ? 'Patches' : 'Units', big(UM, b27u), 'LO 2026: ' + big(UM, lou), null, [pct(gu) + ' vs LO 2026', gu]));
 
     /* bridge */
     const bb = $('#b27-bridge'); bb.replaceChildren();
@@ -5000,7 +5015,7 @@ dash.calc('iq_coverage', {
     const q = $('#b27-search').value.trim().toLowerCase();
     const skS = new Set(p.skus);
     const sk = ds.data.filter((r) => b27In(p, r) && (!skS.size || skS.has(r.sku) || skS.has(r.lo_sku)) && (PT === 'all' || (PT === 'new') === (r.launch === 'New Launches')) && (!q || [r.sku, r.brand, r.lo_sku].join(' ').toLowerCase().includes(q)))
-      .map((r) => ({ ...r, b27: u ? r.b27_units : r.b27_eur, lo: u ? r.lo26_units : r.lo26_eur, g: u ? r.g_units : r.g_eur, gu: r.g_units }));
+      .map((r) => ({ ...r, b27: u ? r['b27_' + UM] : r.b27_eur, lo: u ? r['lo26_' + UM] : r.lo26_eur, g: u ? r.g_units : r.g_eur, gu: r.g_units }));
     $('#b27-sku-title').textContent = 'SKUs: BUD 2027 vs LO 2026' + (p.skus.length ? ' · ' + (p.skus.length === 1 ? p.skus[0] : p.skus.length + ' SKUs selected') : '');
     drawTable(st, sk, [
       ...(p.countries.length === 1 ? [] : [{ k: 'country', f: 'country', label: 'Country', text: true, cls: 'hide-sm' }]),
@@ -5141,7 +5156,7 @@ dash.calc('iq_coverage', {
   const drawYears = (p) => {
     const box = $('#years-chart'), dy = dash.data('yearly'), dt = dash.data('trend');
     if (!ready(box, dy) || dt.status !== 'ok') return;
-    const m = p.metric === 'units' ? 'units' : 'eur', inC = (co) => !p.countries.length || p.countries.includes(co);
+    const m = (p.metric === 'units' || p.metric === 'pat' ? p.metric : 'eur'), inC = (co) => !p.countries.length || p.countries.includes(co);
     const per = new Map(), add = (b, k, v) => { const o = per.get(b) || {}; o[k] = (o[k] || 0) + v; per.set(b, o); };
     for (const r of dy.data) if (inC(r.country) && p.brandOk(r.brand, r.cls)) { add(r.brand, 'y24', +r['y24_' + m] || 0); add(r.brand, 'lo', +r['lo26_' + m] || 0); add(r.brand, 'b27', +r['b27_' + m] || 0); }
     const skip = (sc) => sc === 'All brands' || sc === 'Pain portfolio' || sc.startsWith('CLASS:') || sc.startsWith('SKU:');
@@ -5162,7 +5177,7 @@ dash.calc('iq_coverage', {
 
   /* ---- budget overview: YTD, rest of year, full year (with BUD 2027) ---- */
   const drawPlanOverview = (p) => {
-    const box = $('#planov-chart'), m = p.metric === 'units' ? 'units' : 'eur';
+    const box = $('#planov-chart'), m = (p.metric === 'units' || p.metric === 'pat' ? p.metric : 'eur');
     const k = planAgg(p); if (!ready(box, k.d) || !k.r) return;
     const r = k.r, V = (f) => +r[f + '_' + m] || 0;
     const db = dash.data('bud27_brand');
