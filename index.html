@@ -635,7 +635,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
         <div class="sd-tablebox" style="max-height:28rem"><table class="sd-table so-mx" id="so-stk-al" data-source="stock sellout_rows"><thead></thead><tbody></tbody></table></div>
       </article>
     </section>
-    <p class="sd-foot">Source: <span data-source="sellout">hospital sell-out reports: Sulaiman Al Habib, every brand from the monthly reports, January 2025 to November 2026 (pharmacy codes mapped to their hospital), with the month-end stock sheet of each 2026 report; Al Mouwasat, every brand from the hospital transaction exports for January–December 2025 (sold quantity net of returns, by financial date) and from the 2026 monthly reports to November (no June report). Full-year 2024 for Versatis and Proxen only, from the 25 vs 26 summaries</span>. Packs; totals are the sum of the branches. AMC 2026 is sell-out to date ÷ months reported; AMC 2025 is the full year ÷ 12. Qutenza patches: 2-patch packs count 2, all other Qutenza packs 1 (Al Mouwasat reports one Qutenza item, counted as 1 patch).</p>
+    <p class="sd-foot">Source: <span data-source="sellout">hospital sell-out reports: Sulaiman Al Habib, every brand from the monthly reports, January 2025 to November 2026 (pharmacy codes mapped to their hospital), with the month-end stock sheet of each 2026 report; Al Mouwasat, every brand from the hospital transaction exports for January–December 2025 (sold quantity net of returns, by financial date) and from the 2026 monthly reports, January to November. Full-year 2024 for Versatis and Proxen only, from the 25 vs 26 summaries</span>. Packs; totals are the sum of the branches. AMC 2026 is sell-out to date ÷ months reported; AMC 2025 is the full year ÷ 12. Qutenza patches: 2-patch packs count 2, all other Qutenza packs 1 (Al Mouwasat reports one Qutenza item, counted as 1 patch).</p>
   </section>
 
   <section class="sd-page" id="brands" aria-labelledby="tab-brands" hidden>
@@ -5295,7 +5295,7 @@ dash.calc('iq_coverage', {
     $('#so-title').textContent = 'Sell Out · ' + (rSel || SO_NAME[acc] || acc) + ' · ' + (iSel || bSel || 'all brands');
     const habib = acc.startsWith('Sul');
     const accN = both ? ['Sulaiman Al Habib Hospitals', 'Al Mouwasat Hospitals'] : [acc];
-    $('#so-sub').textContent = (pat ? 'Qutenza patches (packs × patches per pack)' : 'Packs') + ' reported by the hospital, 2026 to ' + MON[lm - 1] + '. ' + (with25 ? 'Compared with the same months of 2025.' : iSel ? 'This SKU was not sold here in 2025, so there is no growth.' : 'Growth shows for the brands sold in 2025.') + (acc !== 'Sulaiman Al Habib Hospitals' ? ' Al Mouwasat sent no June 2026 report (only Versatis and Proxen are known for June), so June is left out of the 2025 comparison and the AMC for its other brands.' : '');
+    $('#so-sub').textContent = (pat ? 'Qutenza patches (packs × patches per pack)' : 'Packs') + ' reported by the hospital, 2026 to ' + MON[lm - 1] + '. ' + (with25 ? 'Compared with the same months of 2025.' : iSel ? 'This SKU was not sold here in 2025, so there is no growth.' : 'Growth shows for the brands sold in 2025.');
     const y26 = ytd(rows, 26), y25 = with25 ? ytd(rows, 25) : null, fy25 = with25 ? d3.sum(rows, (r) => d3.sum(d3.range(1, 13), (k) => +r['m25_' + k] || 0)) : null, fy24 = with25 ? d3.sum(rows, (r) => +r.fy24 || 0) : null;
     const rr26 = amcOf(rows), rr25 = fy25 != null ? fy25 / 12 : null;
     /* sell-in from IMS for the same account and brand */
