@@ -127,6 +127,8 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 .sd .sd-take b { color: var(--color-fg); font-weight: 600; }
 
 .sd-controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-md); align-items: end; }
+.sd > .sd-controls { position: sticky; top: 0; z-index: 25; background: var(--color-bg); padding: 8px 0 10px; border-bottom: 1px solid var(--color-border-line); }
+.sd-card > .sd-bars { max-height: 26rem; overflow-y: auto; padding-right: 6px; overscroll-behavior: contain; }
 .sd-field { display: grid; gap: 4px; min-width: 0; }
 .sd-field label, .sd-field .sd-lab { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); letter-spacing: 0.04em; text-transform: uppercase; }
 .sd-ms { position: relative; }
@@ -234,6 +236,9 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 .sd-mv .b { height: 10px; border-radius: 3px; min-width: 2px; }
 .sd-mv .b.pos { background: var(--sd-up); }
 .sd-mv .b.neg { background: var(--sd-down); }
+.sd-mv .trk { display: grid; gap: 2px; }
+.sd-mv .b25 { height: 4px; border-radius: 2px; min-width: 2px; background: var(--sd-c25); }
+.sd-mv .vl small { display: block; color: var(--color-fg-muted); font-size: 0.68rem; }
 
 .sd-tools { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; }
 .sd-tools input[type="search"] { flex: 1 1 14rem; }
@@ -372,7 +377,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
     <button type="button" role="tab" id="tab-bud27" data-page="bud27" aria-selected="false">BUD 2027</button>
     <button type="button" role="tab" id="tab-stada" data-page="stada" aria-selected="false">STADA view (IQVIA)</button>
     <button type="button" role="tab" id="tab-market" data-page="market" aria-selected="false">Defined Market (IQVIA)</button>
-    <button type="button" role="tab" id="tab-explore" data-page="explore" aria-selected="false">Market explorer</button>
+    <button type="button" role="tab" id="tab-explore" data-page="explore" aria-selected="false">Market explorer (IQVIA)</button>
   </nav>
 
   <section class="sd-page" id="overview" aria-labelledby="tab-overview">
@@ -708,17 +713,17 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 
   <section class="sd-page" id="bud27" aria-labelledby="tab-bud27" hidden>
     <p class="sd-note sd-intro">BUD 2027 is the sell-out (IMS) budget: <b>Final Amount EURO 2027 with CIF 2027</b>, parameter SO only. It is compared with LO 2026 (ACT 2026 + YTG) from the ACT/BUD/YTG file. Brand names are aligned between the two files (for example Pafinur = Rupatadine, Movapo = APO-GO, Infaxa = Rivaroxaban); SKU names differ, so each BUD 2027 SKU is matched by name to its 2026 SKU. The country, class, brand and SKU filters apply here (BUD 2027 SKUs are matched to the 2026 SKU names); channel and region do not.</p>
-    <div class="sd-tools"><span class="sd-lab" id="lab-b27t">PRODUCTS</span><div class="sd-seg" role="group" aria-labelledby="lab-b27t"><button type="button" data-b27t="all">All products</button><button type="button" data-b27t="existing">Existing products</button><button type="button" data-b27t="new">New launches</button></div><span class="sd-note" id="b27-tnote"></span></div>
+    <div class="sd-tools"><span class="sd-lab" id="lab-b27t">PRODUCTS</span><div class="sd-seg" role="group" aria-labelledby="lab-b27t"><button type="button" data-b27t="all">All products</button><button type="button" data-b27t="existing">Base products</button><button type="button" data-b27t="new">New launches</button></div><span class="sd-note" id="b27-tnote"></span></div>
     <div class="sd-kpis" id="b27-kpis" data-source="bud27_brand"></div>
     <div class="sd-grid2">
       <article class="sd-card" id="card-b27bridge">
         <h2>From LO 2026 to BUD 2027</h2>
-        <p class="sd-note" id="b27-bridge-note">Growth of existing products at 2026 CIF prices, new launches, and the effect of the 2027 CIF prices.</p>
+        <p class="sd-note" id="b27-bridge-note">Growth of base products at 2026 CIF prices, new launches, and the effect of the 2027 CIF prices.</p>
         <div class="sd-chart" id="b27-bridge" data-source="bud27_brand" style="min-height:260px"></div>
       </article>
       <article class="sd-card" id="card-b27cif">
         <h2>CIF price change 2026 → 2027 and its impact</h2>
-        <p class="sd-note">Per brand: the change in BUD 2027 value from moving existing products to 2027 CIF prices, in euro and as a percentage of their value at 2026 CIF. New launches have no 2026 CIF, so they are left out.</p>
+        <p class="sd-note">Per brand: the change in BUD 2027 value from moving base products to 2027 CIF prices, in euro and as a percentage of their value at 2026 CIF. New launches have no 2026 CIF, so they are left out.</p>
         <div class="sd-chart" id="b27-cif" data-source="bud27_brand" style="min-height:260px"></div>
       </article>
     </div>
@@ -729,7 +734,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
     </article>
     <article class="sd-card" id="card-b27brands">
       <h2>Brands: BUD 2027 vs LO 2026</h2>
-      <p class="sd-note">Click a brand to focus the dashboard on it. BUD 2027 is at 2027 CIF prices; CIF impact is the part of it that comes from moving existing products from 2026 to 2027 CIF prices.</p>
+      <p class="sd-note">Click a brand to focus the dashboard on it. BUD 2027 is at 2027 CIF prices; CIF impact is the part of it that comes from moving base products from 2026 to 2027 CIF prices.</p>
       <div class="sd-tablebox"><table class="sd-table clickable" id="b27-brands" data-source="bud27_brand"><thead></thead><tbody></tbody></table></div>
     </article>
     <article class="sd-card" id="card-b27skus">
@@ -1175,7 +1180,7 @@ dash.calc('bud27_brand', {
     return [...acc.values()].filter((a) => a.b27_eur || a.lo26_eur || a.b27_units || a.lo26_units).map((a) => {
       const o = { ...a };
       for (const k of Object.keys(o)) if (typeof o[k] === 'number' && k !== 'skus27') o[k] = r2(o[k]);
-      o.status = a.lo26_eur <= 0 && a.b27_eur > 0 ? 'New' : a.lo26_eur > 0 && a.b27_eur <= 0 ? 'Not in BUD 27' : 'Existing';
+      o.status = a.lo26_eur <= 0 && a.b27_eur > 0 ? 'New' : a.lo26_eur > 0 && a.b27_eur <= 0 ? 'Not in BUD 27' : 'Base';
       return o;
     });
   },
@@ -3176,17 +3181,24 @@ dash.calc('iq_coverage', {
     const m = p.metric, all = cr.rows;
     const ups = all.filter((r) => r['d_' + m] > 0).sort((a, b) => b['d_' + m] - a['d_' + m]).slice(0, 10);
     const dns = all.filter((r) => r['d_' + m] < 0).sort((a, b) => a['d_' + m] - b['d_' + m]).slice(0, 10);
-    const mx = d3.max([...ups, ...dns], (r) => Math.abs(r['d_' + m])) || 1;
+    const mx = d3.max([...ups, ...dns], (r) => Math.max(Math.abs(+r['ytd26_' + m] || 0), Math.abs(+r['ytd25_' + m] || 0))) || 1;
     const col = (title, list, cls) => {
       const wrap = document.createElement('div');
       const h = document.createElement('h3'); h.textContent = title; wrap.append(h);
       for (const r of list) {
         const row = document.createElement('div'); row.className = 'sd-mv';
         const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.customer; nm.title = r.customer;
-        const tr = document.createElement('div'); const b = document.createElement('div'); b.className = 'b ' + cls; b.style.width = Math.abs(r['d_' + m]) / mx * 100 + '%'; tr.append(b);
+        const c26 = +r['ytd26_' + m] || 0, c25 = +r['ytd25_' + m] || 0;
+        const tr = document.createElement('div'); tr.className = 'trk';
+        const b = document.createElement('div'); b.className = 'b ' + cls; b.style.width = Math.max(0, c26) / mx * 100 + '%';
+        const b2 = document.createElement('div'); b2.className = 'b25'; b2.style.width = Math.max(0, c25) / mx * 100 + '%';
+        tr.title = 'YTD 2026 ' + big(m, c26) + ' · same months 2025 ' + big(m, c25); tr.append(b, b2);
+        const vl = document.createElement('div'); vl.className = 'vl';
         const v = document.createElement('span'); v.textContent = sbig(m, r['d_' + m]); tone(v, r['d_' + m]);
         mark(v, cr.ds, 'd_' + m, cr.exact ? 'id=' + enc(r.id) : null);
-        row.append(nm, tr, v); wrap.append(row);
+        const sm = document.createElement('small'); sm.textContent = big(m, c26) + ' vs ' + big(m, c25) + ' PY';
+        vl.append(v, sm);
+        row.append(nm, tr, vl); wrap.append(row);
       }
       if (!list.length) { const n = document.createElement('p'); n.className = 'sd-note'; n.textContent = 'None in this selection.'; wrap.append(n); }
       return wrap;
@@ -4906,7 +4918,7 @@ dash.calc('iq_coverage', {
     $('#b27-month').dataset.source = p.skus.length ? 'bud27_skum' : 'bud27_month';
     const PT = b27Type, ex = PT !== 'new', nw = PT !== 'existing';
     root.querySelectorAll('[data-b27t]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.b27t === PT)));
-    $('#b27-tnote').textContent = PT === 'existing' ? 'Products already sold in 2026 (launch type "Base"), against their LO 2026.' : PT === 'new' ? 'Launch type "New Launches": no LO 2026 to compare with.' : 'Existing products and new launches together.';
+    $('#b27-tnote').textContent = PT === 'existing' ? 'Products already sold in 2026 (launch type "Base"), against their LO 2026.' : PT === 'new' ? 'Launch type "New Launches": no LO 2026 to compare with.' : 'Base products and new launches together.';
     /* brand rows summed over the countries chosen, for the product type chosen */
     const byB = [...d3.group(rows, (r) => r.brand)].map(([b, l]) => {
       const sm = (f) => d3.sum(l, (r) => +r[f] || 0);
@@ -4920,7 +4932,7 @@ dash.calc('iq_coverage', {
       o.gc = o.loE > 0 ? (o.b27e - o.price) / o.loE - 1 : null;
       o.gu = o.lou > 0 ? o.b27u / o.lou - 1 : null;
       o.pchg = ex && sm('b27_eur26') - ne26 > 0 ? o.price / (sm('b27_eur26') - ne26) : null;
-      o.status = o.lo <= 0 && o.b27 > 0 ? 'New' : o.lo > 0 && o.b27 <= 0 ? 'Not in BUD 27' : 'Existing';
+      o.status = o.lo <= 0 && o.b27 > 0 ? 'New' : o.lo > 0 && o.b27 <= 0 ? 'Not in BUD 27' : 'Base';
       return o;
     }).filter((o) => Math.abs(o.b27) > 0.005 || Math.abs(o.lo) > 0.005);
     const T = (f) => d3.sum(byB, (o) => o[f] || 0);
@@ -4940,18 +4952,18 @@ dash.calc('iq_coverage', {
     kp.replaceChildren(
       tile('BUD 2027' + (u ? ' · ' + (UM === 'pat' ? 'patches' : 'units') : ' · CIF 2027'), big(m, b27), u ? (UM === 'pat' ? 'Final quantity 2027 × patches per pack' : 'Final quantity 2027') : 'Final Amount EURO 2027 at 2027 CIF prices', null, PT === 'new' ? null : [pct(g) + ' vs LO 2026', g]),
       tile('LO 2026', ex ? big(m, lo) : '—', ex ? 'ACT Jan–' + MON[LM - 1] + ' + YTG ' + (LM < 12 ? MON[LM] + (LM < 11 ? '–Dec' : '') : '') : 'New launches have no 2026 sales'),
-      tile('CIF price impact', ex ? sbig('eur', price) : '—', ex ? 'Existing products, 2027 vs 2026 CIF (' + pct(contE26 > 0 ? price / contE26 : null) + ')' : 'New launches have no 2026 CIF', ex ? price : null),
-      tile('New launches', nw ? big(m, newV) : '—', nw ? (b27 ? shr(newV / b27) : '—') + ' of BUD 2027' : 'Not included: existing products only'),
+      tile('CIF price impact', ex ? sbig('eur', price) : '—', ex ? 'Base products, 2027 vs 2026 CIF (' + pct(contE26 > 0 ? price / contE26 : null) + ')' : 'New launches have no 2026 CIF', ex ? price : null),
+      tile('New launches', nw ? big(m, newV) : '—', nw ? (b27 ? shr(newV / b27) : '—') + ' of BUD 2027' : 'Not included: base products only'),
       tile(UM === 'pat' ? 'Patches' : 'Units', big(UM, b27u), 'LO 2026: ' + big(UM, lou), null, [pct(gu) + ' vs LO 2026', gu]));
 
     /* bridge */
     const bb = $('#b27-bridge'); bb.replaceChildren();
-    const EG = 'Existing products growth';
+    const EG = 'Base products growth';
     let steps;
     if (PT === 'new') steps = [['LO 2026', 0, 'total'], ['New launches', u ? b27u : newE27, 'step'], ['BUD 2027', u ? b27u : b27e, 'total']];
     else if (u) steps = [['LO 2026', lou, 'total'], [EG, (b27u - T('new27')) - lou, 'step'], ...(nw ? [['New launches', T('new27'), 'step']] : []), ['BUD 2027', b27u, 'total']];
     else steps = [['LO 2026', loE, 'total'], [EG, contE26 - loE, 'step'], ...(nw ? [['New launches', newE27, 'step']] : []), ['CIF price change', price, 'step'], ['BUD 2027', b27e, 'total']];
-    $('#b27-bridge-note').textContent = PT === 'new' ? 'New launches only: all of their BUD 2027 is new business.' : u ? 'Units: growth of existing products' + (nw ? ' and new launches.' : '.') : 'Existing products at 2026 CIF prices' + (nw ? ', new launches at their 2027 CIF,' : '') + ' then the move of existing products to 2027 CIF prices.';
+    $('#b27-bridge-note').textContent = PT === 'new' ? 'New launches only: all of their BUD 2027 is new business.' : u ? 'Units: growth of base products' + (nw ? ' and new launches.' : '.') : 'Base products at 2026 CIF prices' + (nw ? ', new launches at their 2027 CIF,' : '') + ' then the move of base products to 2027 CIF prices.';
     {
       const W = Math.max(300, bb.clientWidth), H = 260, mt = 24, mb = 40;
       let run = 0; const bars = steps.map(([lab, v, kind]) => { let y0, y1; if (kind === 'total') { y0 = 0; y1 = v; run = v; } else { y0 = run; y1 = run + v; run = y1; } return { lab, v, kind, y0, y1 }; });
@@ -5053,7 +5065,7 @@ dash.calc('iq_coverage', {
   let soAcc = 'Sulaiman Al Habib Hospitals', soMeas = 'packs';
   const SO_NAME = { 'Sulaiman Al Habib Hospitals': 'Sulaiman Al Habib', 'Al Mouwasat Hospitals': 'Al Mouwasat', '*': 'Sulaiman Al Habib + Al Mouwasat' };
   const QPF = (it) => (/2'S|2ST|PTC 2|2 PATCH/i.test(it || '') ? 2 : 1);   /* Qutenza patches per pack */
-  const soReset = () => { soB.value = ''; soI.value = ''; soR.value = ''; };
+  const soReset = () => { soB.value = ''; soI.value = ''; soR.value = ''; delete soPage.dataset.mb; };
   const openSO = (acc, branch) => { soAcc = acc; soReset(); soR.dataset.init = branch || ''; showPage('sellout'); window.scrollTo(0, 0); };
   $('#so-accseg').addEventListener('click', (ev) => { const b = ev.target.closest('button[data-v]'); if (!b) return; soAcc = b.dataset.v; soReset(); drawSellout(P()); });
   $('#so-meas').addEventListener('click', (ev) => { const b = ev.target.closest('button[data-v]'); if (!b) return; soMeas = b.dataset.v; drawSellout(P()); });
@@ -5075,6 +5087,8 @@ dash.calc('iq_coverage', {
     const brands = [...d3.rollup(accR0, (l) => d3.sum(l, (r) => d3.sum(d3.range(1, 13), (k) => +r['m26_' + k] || 0)), (r) => r.brand)].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
     const branches = [...d3.rollup(accR0, (l) => d3.sum(l, (r) => d3.sum(d3.range(1, 13), (k) => +r['m26_' + k] || 0)), (r) => r.branch)].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
     fillOpts(soB, 'All brands', brands);
+    const mbKey = p.brands.join('|');
+    if (soPage.dataset.mb !== mbKey) { soPage.dataset.mb = mbKey; soB.value = p.brands.length === 1 && brands.includes(p.brands[0]) ? p.brands[0] : ''; soI.value = ''; }
     if (soR.dataset.init) { fillOpts(soR, 'All branches', branches); soR.value = soR.dataset.init; soR.dataset.init = ''; } else fillOpts(soR, 'All branches', branches);
     const bSel = soB.value, rSel = soR.value;
     const pat = bSel === 'Qutenza' && soMeas === 'pat', U = pat ? 'patches' : 'units';
