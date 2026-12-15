@@ -575,7 +575,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
       <p class="sd-note"><b>Sell-out</b> is what Sulaiman Al Habib (HMG) and Al Mouwasat report dispensing from their hospital pharmacies, in packs by month, branch, brand and SKU, and what the Al Nahdi pharmacy chain reports selling by region (stores and online). <b>Sell-in</b> is what STADA invoiced to the account (IMS). The account, brand, SKU and branch choices here apply to this page only; the filters at the top don't.</p>
     </div>
     <div class="sd-controls" role="group" aria-label="Sell-out choices">
-      <div class="sd-field"><span class="sd-lab" id="lab-soacc">Account</span><div class="sd-seg" role="group" aria-labelledby="lab-soacc" id="so-accseg"><button type="button" data-v="Sulaiman Al Habib Hospitals">Sulaiman Al Habib (HMG)</button><button type="button" data-v="Al Mouwasat Hospitals">Al Mouwasat</button><button type="button" data-v="*">HMG + Mouwasat</button><button type="button" data-v="Al Nahdi Pharmacy Chain">Al Nahdi</button><button type="button" data-v="Al Dawaa Pharmacy Chain">Al Dawaa</button><button type="button" data-v="Lemon Pharmacy Chain">Lemon</button></div></div>
+      <div class="sd-field"><span class="sd-lab" id="lab-soacc">Account</span><div class="sd-seg" role="group" aria-labelledby="lab-soacc" id="so-accseg"><button type="button" data-v="Sulaiman Al Habib Hospitals">Sulaiman Al Habib (HMG)</button><button type="button" data-v="Al Mouwasat Hospitals">Al Mouwasat</button><button type="button" data-v="*">HMG + Mouwasat</button><button type="button" data-v="Al Nahdi Pharmacy Chain">Al Nahdi</button><button type="button" data-v="Al Dawaa Pharmacy Chain">Al Dawaa</button><button type="button" data-v="Lemon Pharmacy Chain">Lemon</button><button type="button" data-v="United Pharmacy Chain">United</button></div></div>
       <div class="sd-field"><label for="so-brand">Brand</label><select id="so-brand"></select></div>
       <div class="sd-field"><label for="so-item">SKU</label><select id="so-item"></select></div>
       <div class="sd-field"><label for="so-branch">Branch</label><select id="so-branch"></select></div>
@@ -5137,10 +5137,10 @@ dash.calc('iq_coverage', {
   };
 
   /* ---- hospital sell-out (Sulaiman Al Habib, Al Mouwasat): every brand, by branch ---- */
-  const SO_ACC = (name) => /sulaiman al habib/i.test(name) ? 'Sulaiman Al Habib Hospitals' : /mouwasat/i.test(name) ? 'Al Mouwasat Hospitals' : /^al nahdi pharmacy/i.test(name) ? 'Al Nahdi Pharmacy Chain' : /^al dawaa pharmacy chain/i.test(name) ? 'Al Dawaa Pharmacy Chain' : /^lemon pharmacy/i.test(name) ? 'Lemon Pharmacy Chain' : null;
+  const SO_ACC = (name) => /sulaiman al habib/i.test(name) ? 'Sulaiman Al Habib Hospitals' : /mouwasat/i.test(name) ? 'Al Mouwasat Hospitals' : /^al nahdi pharmacy/i.test(name) ? 'Al Nahdi Pharmacy Chain' : /^al dawaa pharmacy chain/i.test(name) ? 'Al Dawaa Pharmacy Chain' : /^lemon pharmacy/i.test(name) ? 'Lemon Pharmacy Chain' : /^united pharmacy chain/i.test(name) ? 'United Pharmacy Chain' : null;
   const soPage = $('#sellout'), soB = $('#so-brand'), soR = $('#so-branch'), soI = $('#so-item');
   let soAcc = 'Sulaiman Al Habib Hospitals', soMeas = 'packs', soCh = 'all', soCB = '';
-  const SO_NAME = { 'Sulaiman Al Habib Hospitals': 'Sulaiman Al Habib', 'Al Mouwasat Hospitals': 'Al Mouwasat', '*': 'Sulaiman Al Habib + Al Mouwasat', 'Al Nahdi Pharmacy Chain': 'Al Nahdi', 'Al Dawaa Pharmacy Chain': 'Al Dawaa', 'Lemon Pharmacy Chain': 'Lemon' };
+  const SO_NAME = { 'Sulaiman Al Habib Hospitals': 'Sulaiman Al Habib', 'Al Mouwasat Hospitals': 'Al Mouwasat', '*': 'Sulaiman Al Habib + Al Mouwasat', 'Al Nahdi Pharmacy Chain': 'Al Nahdi', 'Al Dawaa Pharmacy Chain': 'Al Dawaa', 'Lemon Pharmacy Chain': 'Lemon', 'United Pharmacy Chain': 'United' };
   const QPF = (it) => (/2'S|2ST|PTC 2|2 PATCH/i.test(it || '') ? 2 : 1);   /* Qutenza patches per pack */
   const soReset = () => { soB.value = ''; soI.value = ''; soR.value = ''; soCB = ''; delete soPage.dataset.mb; delete soPage.dataset.ms; };
   const openSO = (acc, branch) => { soAcc = acc; soReset(); soR.dataset.init = branch || ''; showPage('sellout'); window.scrollTo(0, 0); };
@@ -5271,7 +5271,7 @@ dash.calc('iq_coverage', {
       ins.push('Online: ' + uf(o26) + ' units in Jan–' + MON[lm - 1] + ' 2026, ' + (o25 ? pct(o26 / o25 - 1) + ' vs 2025' : '') + ', now ' + (u26 ? shr(o26 / u26) : '—') + ' of the units (' + (u25 ? shr(o25 / u25) : '—') + ' in 2025).');
     }
     /* Al Dawaa: value (SAR), net price, discount and pharmacies selling */
-    const dwC = $('#card-sodw'), isDw = acc === 'Al Dawaa Pharmacy Chain' || acc === 'Lemon Pharmacy Chain', rch = dash.data('reach'), vNm = SO_NAME[acc] || acc;
+    const dwC = $('#card-sodw'), isDw = acc === 'Al Dawaa Pharmacy Chain' || acc === 'Lemon Pharmacy Chain' || acc === 'United Pharmacy Chain', rch = dash.data('reach'), vNm = SO_NAME[acc] || acc;
     dwC.hidden = !isDw;
     if (isDw) {
       const ms = d3.range(1, lm + 1), SAR = (v) => (v == null || !isFinite(v) ? '—' : 'SAR ' + cmp.format(v)), pr = (v) => (v == null || !isFinite(v) ? '—' : 'SAR ' + d3.format(',.1f')(v));
@@ -5284,19 +5284,20 @@ dash.calc('iq_coverage', {
       const T = st(rows), ph6 = reach(26, lm, rSel, bSel, iSel), ph5 = reach(25, lm, rSel, bSel, iSel), a6 = rAvg(26, rSel, bSel, iSel), a5 = rAvg(25, rSel, bSel, iSel);
       const pp = (a, b) => (a != null && b != null ? d3.format('+.1f')((a - b) * 100) + ' pp' : '');
       $('#so-dw-title').textContent = vNm + ': value, price and pharmacy reach';
-      const hasG = T.d6 != null;
-      $('#so-dw-sub').textContent = (hasG ? 'Net value is after discount, in SAR, from the Al Dawaa sales export.' : 'Sales value in SAR, from the Lemon sales report.') + ' Pharmacies selling = ' + vNm + ' pharmacies with a sale in the month. Jan–' + MON[lm - 1] + ' 2026 vs the same months of 2025.';
+      const hasG = T.d6 != null, hasV = T.v6 > 0 || T.v5 > 0;
+      $('#so-dw-title').textContent = vNm + (hasV ? ': value, price and pharmacy reach' : ': pharmacy reach');
+      $('#so-dw-sub').textContent = (hasG ? 'Net value is after discount, in SAR, from the Al Dawaa sales export.' : hasV ? 'Sales value in SAR, from the Lemon sales report.' : 'The United file has quantities only (no values).') + ' Pharmacies selling = ' + vNm + ' pharmacies with a sale in the month. Jan–' + MON[lm - 1] + ' 2026 vs the same months of 2025.';
       const tl = (h, v, sub, g) => { const a = document.createElement('article'); a.className = 'sd-kpi'; const h3 = document.createElement('h3'); h3.textContent = h; const b = document.createElement('div'); b.className = 'sd-big'; b.textContent = v; if (g != null) tone(b, g); a.append(h3, b); if (sub) { const x = document.createElement('div'); x.className = 'sd-sub'; x.textContent = sub; a.append(x); } return a; };
       $('#so-dw-kpis').replaceChildren(
-        tl((hasG ? 'Net sales' : 'Sales value') + ' Jan–' + MON[lm - 1] + ' 2026', SAR(T.v6), 'Same months 2025: ' + SAR(T.v5) + (T.v5 ? ' (' + pct(T.v6 / T.v5 - 1) + ')' : '')),
-        tl(hasG ? 'Net price per unit' : 'Price per unit', pr(T.p6), '2025: ' + pr(T.p5) + (T.p5 ? ' (' + pct(T.p6 / T.p5 - 1) + ')' : '')),
+        ...(hasV ? [tl((hasG ? 'Net sales' : 'Sales value') + ' Jan–' + MON[lm - 1] + ' 2026', SAR(T.v6), 'Same months 2025: ' + SAR(T.v5) + (T.v5 ? ' (' + pct(T.v6 / T.v5 - 1) + ')' : '')),
+        tl(hasG ? 'Net price per unit' : 'Price per unit', pr(T.p6), '2025: ' + pr(T.p5) + (T.p5 ? ' (' + pct(T.p6 / T.p5 - 1) + ')' : ''))] : []),
         ...(hasG ? [tl('Discount', shr(T.d6), 'of shelf value · 2025: ' + (T.d5 == null ? '—' : shr(T.d5)) + ' ' + pp(T.d6, T.d5))] : []),
-        tl('Pharmacies selling, ' + MON[lm - 1], uf(ph6), MON[lm - 1] + ' 2025: ' + uf(ph5) + ' · average ' + uf(a6) + ' a month (2025: ' + uf(a5) + ')'),
+        tl('Pharmacies selling, ' + MON[lm - 1], uf(ph6), (ph5 ? MON[lm - 1] + ' 2025: ' + uf(ph5) + ' · ' : '') + 'average ' + uf(a6) + ' a month' + (a5 ? ' (2025: ' + uf(a5) + ')' : '')),
         tl('Units per pharmacy a month', a6 ? d3.format(',.1f')(T.u6 / lm / a6) : '—', '2025: ' + (a5 ? d3.format(',.1f')(T.u5 / lm / a5) : '—')));
-      const head = (first) => [first, 'Units 2026', 'Growth', 'Net SAR 2026', 'Growth', 'Share of value', 'Net price', 'Price vs 2025', 'Discount', 'Pharmacies / month', 'Units / pharmacy'];
+      const head = (first) => (hasV ? [first, 'Units 2026', 'Growth', 'Net SAR 2026', 'Growth', 'Share of value', 'Net price', 'Price vs 2025', 'Discount', 'Pharmacies / month', 'Units / pharmacy'] : [first, 'Units 2026', 'Growth', 'Share of units', 'Pharmacies / month', 'Units / pharmacy']);
       const line = (t, name, l, rc, cls, br, b, it) => { const x = st(l); const tr = document.createElement('tr'); if (cls) tr.className = cls; const ap = rAvg(26, br, b, it);
-        tdAdd(tr, name); tdAdd(tr, uf(x.u6)); tone(tdAdd(tr, x.u5 ? pct(x.u6 / x.u5 - 1) : '—'), x.u5 ? x.u6 / x.u5 - 1 : null); tdAdd(tr, SAR(x.v6)); tone(tdAdd(tr, x.v5 ? pct(x.v6 / x.v5 - 1) : '—'), x.v5 ? x.v6 / x.v5 - 1 : null);
-        tdAdd(tr, T.v6 ? shr(x.v6 / T.v6) : '—'); tdAdd(tr, pr(x.p6)); tdAdd(tr, x.p5 ? pct(x.p6 / x.p5 - 1) : '—'); if (hasG) tdAdd(tr, x.d6 == null ? '—' : shr(x.d6)); tdAdd(tr, ap ? uf(ap) : '—'); tdAdd(tr, ap ? d3.format(',.1f')(x.u6 / lm / ap) : '—');
+        tdAdd(tr, name); tdAdd(tr, uf(x.u6)); tone(tdAdd(tr, x.u5 ? pct(x.u6 / x.u5 - 1) : '—'), x.u5 ? x.u6 / x.u5 - 1 : null); if (!hasV) tdAdd(tr, T.u6 ? shr(x.u6 / T.u6) : '—'); if (hasV) { tdAdd(tr, SAR(x.v6)); tone(tdAdd(tr, x.v5 ? pct(x.v6 / x.v5 - 1) : '—'), x.v5 ? x.v6 / x.v5 - 1 : null);
+        tdAdd(tr, T.v6 ? shr(x.v6 / T.v6) : '—'); tdAdd(tr, pr(x.p6)); tdAdd(tr, x.p5 ? pct(x.p6 / x.p5 - 1) : '—'); } if (hasG) tdAdd(tr, x.d6 == null ? '—' : shr(x.d6)); tdAdd(tr, ap ? uf(ap) : '—'); tdAdd(tr, ap ? d3.format(',.1f')(x.u6 / lm / ap) : '—');
         if (rc) { tr.classList.add('clk'); tr.addEventListener('click', rc); } t.tBodies[0].append(tr); };
       const tc = $('#so-dw-city'); thRow(tc, head('City').filter((h) => hasG || h !== 'Discount').map((h) => (hasG ? h : h.replace('Net SAR', 'SAR').replace('Net price', 'Price')))); tc.tBodies[0].replaceChildren();
       d3.groups(rows, (r) => r.branch).map(([b, l]) => [b, l, sm(l, 'v', 26)]).sort((a, b) => b[2] - a[2]).forEach(([b, l]) => line(tc, b.replace(/^Al Dawaa - |^Lemon - /, '') + ' (' + (l[0].region || '') + ')', l, () => { soR.value = rSel === b ? '' : b; drawSellout(P()); }, rSel === b ? 'sel' : '', b, bSel, iSel));
@@ -5322,13 +5323,14 @@ dash.calc('iq_coverage', {
        [(hasG ? 'Net SAR' : 'SAR') + ' 2026', (k) => SAR(sm(rows, 'v', 26, [k])), SAR(T.v6)], [(hasG ? 'Net SAR' : 'SAR') + ' 2025', (k) => SAR(sm(rows, 'v', 25, [k])), SAR(T.v5)],
        [(hasG ? 'Net price' : 'Price') + ' 2026', (k) => { const u = sm(rows, 'm', 26, [k]); return u ? pr(sm(rows, 'v', 26, [k]) / u) : '—'; }, pr(T.p6)],
        ['Pharmacies selling 2026', (k) => uf(reach(26, k, rSel, bSel, iSel)), 'avg ' + uf(a6)], ['Pharmacies selling 2025', (k) => uf(reach(25, k, rSel, bSel, iSel)), 'avg ' + uf(a5)],
-       ['Units / pharmacy 2026', (k) => { const n = reach(26, k, rSel, bSel, iSel); return n ? d3.format(',.1f')(sm(rows, 'm', 26, [k]) / n) : '—'; }, a6 ? d3.format(',.1f')(T.u6 / lm / a6) : '—']].forEach(([nm, f, tot]) => {
+       ['Units / pharmacy 2026', (k) => { const n = reach(26, k, rSel, bSel, iSel); return n ? d3.format(',.1f')(sm(rows, 'm', 26, [k]) / n) : '—'; }, a6 ? d3.format(',.1f')(T.u6 / lm / a6) : '—']].filter((x) => (hasV || !/SAR|rice/.test(x[0])) && (T.u5 > 0 || !/2025/.test(x[0]))).forEach(([nm, f, tot]) => {
         const tr = document.createElement('tr'); tdAdd(tr, nm); ms.forEach((k) => tdAdd(tr, f(k))); tdAdd(tr, tot); tm.tBodies[0].append(tr); });
-      ins.push(vNm + ' value: ' + SAR(T.v6) + (hasG ? ' net' : '') + ' in Jan–' + MON[lm - 1] + ' 2026' + (T.v5 ? ' (' + pct(T.v6 / T.v5 - 1) + ' vs 2025)' : '') + '; net price ' + pr(T.p6) + ' a unit' + (T.p5 ? ' (' + pct(T.p6 / T.p5 - 1) + ')' : '') + (hasG ? ', discount ' + shr(T.d6) : '') + '. ' + uf(ph6) + ' pharmacies sold in ' + MON[lm - 1] + ' 2026 vs ' + uf(ph5) + ' a year earlier.');
+      if (!hasV) ins.push(vNm + ': ' + uf(ph6) + ' pharmacies sold in ' + MON[lm - 1] + ' 2026 (average ' + uf(a6) + ' a month), ' + (a6 ? d3.format(',.1f')(T.u6 / lm / a6) : '—') + ' units per pharmacy a month.');
+      else ins.push(vNm + ' value: ' + SAR(T.v6) + (hasG ? ' net' : '') + ' in Jan–' + MON[lm - 1] + ' 2026' + (T.v5 ? ' (' + pct(T.v6 / T.v5 - 1) + ' vs 2025)' : '') + '; net price ' + pr(T.p6) + ' a unit' + (T.p5 ? ' (' + pct(T.p6 / T.p5 - 1) + ')' : '') + (hasG ? ', discount ' + shr(T.d6) : '') + '. ' + uf(ph6) + ' pharmacies sold in ' + MON[lm - 1] + ' 2026 vs ' + uf(ph5) + ' a year earlier.');
     }
     /* HMG stock */
     const sec = $('#so-stock'), st = dash.data('stock');
-    const stA = acc === 'Lemon Pharmacy Chain' ? 'Lemon Pharmacy Chain' : 'Sulaiman Al Habib Hospitals', isLem = stA === 'Lemon Pharmacy Chain', stN = isLem ? 'Lemon' : 'HMG';
+    const stA = acc === 'Lemon Pharmacy Chain' || acc === 'United Pharmacy Chain' ? acc : 'Sulaiman Al Habib Hospitals', isUn = stA === 'United Pharmacy Chain', isLem = stA === 'Lemon Pharmacy Chain' || isUn, stN = isUn ? 'United' : isLem ? 'Lemon' : 'HMG';
     const hmg = both || acc === 'Sulaiman Al Habib Hospitals' || isLem;
     sec.hidden = !hmg;
     if (!hmg || st.status !== 'ok') { $('#so-ins').replaceChildren(...ins.map((t) => { const li = document.createElement('li'); li.textContent = t; return li; })); return; }
@@ -5342,7 +5344,8 @@ dash.calc('iq_coverage', {
     const get = (r) => { const k = key(r.branch, r.item); let o = pairs.get(k); if (!o) pairs.set(k, o = { branch: r.branch, region: r.region, brand: r.brand, item: r.item, stock: 0, cy: 0, l3: 0, store: isStore(r) }); return o; };
     for (const r of S) if (+r.month === SM) get(r).stock += (+r.stock || 0) * sc(r);
     const l3m = d3.range(Math.max(1, lm - 2), lm + 1);
-    for (const r of sales) { const cy = d3.sum(d3.range(1, lm + 1), (k) => +r['m26_' + k] || 0); if (!cy) continue; const o = get(r); o.cy += cy; o.l3 += d3.sum(l3m, (k) => +r['m26_' + k] || 0); }
+    const stB = new Set(st.data.filter((r) => r.account === stA).map((r) => r.branch));   /* only branches the stock report covers */
+    for (const r of sales) { if (!stB.has(r.branch)) continue; const cy = d3.sum(d3.range(1, lm + 1), (k) => +r['m26_' + k] || 0); if (!cy) continue; const o = get(r); o.cy += cy; o.l3 += d3.sum(l3m, (k) => +r['m26_' + k] || 0); }
     const list = [...pairs.values()].map((o) => { o.amc = o.cy / lm; o.l3a = o.l3 / l3m.length; o.cover = o.amc > 0 ? o.stock / o.amc : null;
       o.status = o.store ? 'store' : o.stock <= 0 && o.l3 > 0 ? 'oos' : o.stock > 0 && o.cy <= 0 ? 'dead' : o.cover != null && o.cover < 1 ? 'low' : o.cover != null && o.cover > 6 ? 'high' : o.stock > 0 ? 'ok' : 'none'; return o; }).filter((o) => o.status !== 'none');
     const use = list.filter((o) => withStore || !o.store);
@@ -5350,11 +5353,11 @@ dash.calc('iq_coverage', {
     const tStock = d3.sum(use, (o) => o.stock), tAmc = d3.sum(list.filter((o) => !o.store), (o) => o.amc), storeStock = d3.sum(list.filter((o) => o.store), (o) => o.stock);
     const oos = list.filter((o) => o.status === 'oos'), high = list.filter((o) => o.status === 'high'), dead = list.filter((o) => o.status === 'dead');
     $('#so-stk-title').textContent = stN + ' pharmacy stock · ' + MON[SM - 1] + ' 2026';
-    $('#so-stk-sub').textContent = (isLem ? 'Month-end stock on the pharmacy shelves (by city) plus the Lemon warehouse, from the Lemon sales and stock report; 2026 stock was supplied for Jun–Nov only, ' : 'Month-end stock from the Stock sheet of each Sulaiman Al Habib monthly report, ') + U.replace('units', 'packs') + '. The account, brand, SKU and branch choices above apply.' + (both ? ' Al Mouwasat does not send stock reports, so this is HMG only.' : '');
+    $('#so-stk-sub').textContent = (isUn ? 'On-hand stock at the pharmacies from the ONHAND sheet (the file gives no date, so it is shown as ' + MON[SM - 1] + ' 2026; it covers 58 pharmacies in 14 cities), plus stock in transit, ' : isLem ? 'Month-end stock on the pharmacy shelves (by city) plus the Lemon warehouse, from the Lemon sales and stock report; 2026 stock was supplied for Jun–Nov only, ' : 'Month-end stock from the Stock sheet of each Sulaiman Al Habib monthly report, ') + U.replace('units', 'packs') + '. The account, brand, SKU and branch choices above apply.' + (both ? ' Al Mouwasat does not send stock reports, so this is HMG only.' : '');
     const tile = (h, val, sub) => { const a = document.createElement('article'); a.className = 'sd-kpi'; const h3 = document.createElement('h3'); h3.textContent = h; const b = document.createElement('div'); b.className = 'sd-big'; b.textContent = val; a.append(h3, b); if (sub) { const s2 = document.createElement('div'); s2.className = 'sd-sub'; s2.textContent = sub; a.append(s2); } return a; };
     $('#so-stk-kpis').replaceChildren(
       tile('Stock on hand, ' + MON[SM - 1], uf(tStock), new Set(use.filter((o) => o.stock > 0 && !o.store).map((o) => o.branch)).size + (isLem ? ' cities holding stock' : ' hospitals holding stock') + (withStore ? ' · stores included' : '')),
-      tile(isLem ? 'Lemon warehouse' : 'Main store and sub-stores', uf(storeStock), withStore ? 'Included in the totals' : 'Not in the totals; tick the box to include'),
+      tile(isUn ? 'In transit to pharmacies' : isLem ? 'Lemon warehouse' : 'Main store and sub-stores', uf(storeStock), withStore ? 'Included in the totals' : 'Not in the totals; tick the box to include'),
       tile('Months of cover', fmt1(tAmc > 0 ? tStock / tAmc : null), 'Stock ÷ AMC 2026 (' + uf(tAmc) + ' per month)'),
       tile('Out of stock', uf(oos.length), 'Branch × SKU sold in ' + MON[l3m[0] - 1] + '–' + MON[lm - 1] + ' with no stock'),
       tile('Over 6 months of cover', uf(high.length), 'Branch × SKU, plus ' + uf(dead.length) + ' with stock and no 2026 sales'));
@@ -5377,7 +5380,7 @@ dash.calc('iq_coverage', {
     const al = list.filter((o) => want.includes(o.status)).sort((a, b) => ord[a.status] - ord[b.status] || (a.status === 'high' || a.status === 'dead' ? b.stock - a.stock : b.amc - a.amc)).slice(0, 300);
     const t4 = $('#so-stk-al'); thRow(t4, ['Branch', 'Region', 'SKU', 'Stock', 'AMC 2026', 'Last 3M avg', 'Cover (months)', 'Status']);
     t4.tBodies[0].replaceChildren(...(al.length ? al.map((o) => { const tr = document.createElement('tr'); [o.branch, o.region, o.item, uf(o.stock), uf(o.amc), uf(o.l3a), fmt1(o.cover)].forEach((v) => tdAdd(tr, v)); soPill(tdAdd(tr, ''), ...LBL[o.status]); return tr; }) : [(() => { const tr = document.createElement('tr'); const td = tdAdd(tr, 'Nothing in this group for the current choices.', 'na'); td.colSpan = 8; return tr; })()]));
-    ins.push(MON[SM - 1] + ' ' + stN + ' stock of ' + uf(tStock) + (withStore ? ' (stores included)' : isLem ? ' on the pharmacy shelves' : ' at the hospitals') + ' covers ' + fmt1(tAmc > 0 ? tStock / tAmc : null) + ' months at the 2026 AMC; another ' + uf(storeStock) + (isLem ? ' sits in the Lemon warehouse.' : ' sits in the main store and sub-stores.'));
+    ins.push(MON[SM - 1] + ' ' + stN + ' stock of ' + uf(tStock) + (withStore ? ' (stores included)' : isLem ? ' on the pharmacy shelves' : ' at the hospitals') + ' covers ' + fmt1(tAmc > 0 ? tStock / tAmc : null) + ' months at the 2026 AMC; another ' + uf(storeStock) + (isUn ? ' is in transit to the pharmacies.' : isLem ? ' sits in the Lemon warehouse.' : ' sits in the main store and sub-stores.'));
     if (oos.length) { const top3 = d3.rollups(oos, (v) => v.length, (o) => o.branch).sort((a, b) => b[1] - a[1]).slice(0, 3); ins.push(oos.length + ' branch × SKU lines are out of stock after selling in the last 3 months (about ' + uf(d3.sum(oos, (o) => o.l3a)) + ' ' + U.replace('units', 'packs') + ' a month at risk). Most in: ' + top3.map(([b, n]) => b + ' (' + n + ')').join(', ') + '.'); }
     $('#so-ins').replaceChildren(...ins.map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
   };
@@ -5426,7 +5429,7 @@ dash.calc('iq_coverage', {
     $('#so-title').textContent = 'Sell Out · ' + (rSel || SO_NAME[acc] || acc) + ' · ' + (iSel || bSel || 'all brands');
     const habib = acc.startsWith('Sul');
     const accN = both ? ['Sulaiman Al Habib Hospitals', 'Al Mouwasat Hospitals'] : [acc];
-    $('#so-sub').textContent = (pat ? 'Qutenza patches (packs × patches per pack)' : 'Packs') + (nahdi ? ' sold by Al Nahdi' + (soCh === 'online' ? ' online (app and website)' : soCh === 'store' ? ' in store (online taken out)' : ' pharmacies, stores and online') + ', by region' : acc === 'Al Dawaa Pharmacy Chain' ? ' sold by Al Dawaa pharmacies, by city' : acc === 'Lemon Pharmacy Chain' ? ' sold by Lemon pharmacies, by city' : ' reported by the hospital') + ', 2026 to ' + MON[lm - 1] + '. ' + (with25 ? 'Compared with the same months of 2025.' : iSel ? 'This SKU was not sold here in 2025, so there is no growth.' : 'Growth shows for the brands sold in 2025.');
+    $('#so-sub').textContent = (pat ? 'Qutenza patches (packs × patches per pack)' : 'Packs') + (nahdi ? ' sold by Al Nahdi' + (soCh === 'online' ? ' online (app and website)' : soCh === 'store' ? ' in store (online taken out)' : ' pharmacies, stores and online') + ', by region' : acc === 'Al Dawaa Pharmacy Chain' ? ' sold by Al Dawaa pharmacies, by city' : acc === 'Lemon Pharmacy Chain' ? ' sold by Lemon pharmacies, by city' : acc === 'United Pharmacy Chain' ? ' sold by United pharmacies, by city' : ' reported by the hospital') + ', 2026 to ' + MON[lm - 1] + '. ' + (with25 ? 'Compared with the same months of 2025.' : iSel ? 'This SKU was not sold here in 2025, so there is no growth.' : 'Growth shows for the brands sold in 2025.');
     const y26 = ytd(rows, 26), y25 = with25 ? ytd(rows, 25) : null, fy25 = with25 ? d3.sum(rows, (r) => d3.sum(d3.range(1, 13), (k) => +r['m25_' + k] || 0)) : null, fy24 = with25 ? d3.sum(rows, (r) => +r.fy24 || 0) : null;
     const rr26 = amcOf(rows), rr25 = fy25 != null ? amc25Of(rows) : null;
     /* sell-in from IMS for the same account and brand */
@@ -5451,7 +5454,7 @@ dash.calc('iq_coverage', {
     const g = y25 > 0 ? y26 / y25 - 1 : null, grr = rr25 > 0 ? rr26 / rr25 - 1 : null;
     $('#so-kpis').replaceChildren(
       tile('Sell-out Jan–' + MON[lm - 1] + ' 2026', ufmt(y26), with25 ? 'Same months 2025: ' + ufmt(y25) : (pat ? 'Patches' : 'Packs') + ', all items chosen'),
-      tile('Growth', pct(g), with25 ? 'Change ' + (y26 - y25 >= 0 ? '+' : '−') + ufmt(Math.abs(y26 - y25)) + ' ' + (pat ? 'patches' : 'packs') : iSel ? '2025 has no SKU split here' : habib ? 'Not sold in 2025' : 'Needs 2025 data (Versatis, Proxen)', g),
+      tile('Growth', pct(g), with25 ? 'Change ' + (y26 - y25 >= 0 ? '+' : '−') + ufmt(Math.abs(y26 - y25)) + ' ' + (pat ? 'patches' : 'packs') : iSel ? '2025 has no SKU split here' : habib ? 'Not sold in 2025' : acc === 'United Pharmacy Chain' ? 'The file has 2026 only' : 'Needs 2025 data (Versatis, Proxen)', g),
       tile(m25n < 12 ? '2025 (Jan–' + MON[m25n - 1] + ' reported)' : 'FY 2025', ufmt(fy25), with25 ? (fy24 > 0 && rows.every((r) => r.brand === 'Versatis' || r.brand === 'Proxen') ? 'FY 2024: ' + ufmt(fy24) + ' (' + pct(fy25 / fy24 - 1) + ')' : m25n < 12 ? 'Only Jan–' + MON[m25n - 1] + ' 2025 in the report' : 'Full year 2025') : 'Not reported for this choice'),
       tile('AMC 2026', ufmt(rr26), 'per month (to date ÷ months)' + (rr25 ? ' · AMC 2025' + (m25n < 12 ? ' (÷' + m25n + ')' : '') + ': ' + ufmt(rr25) + ' (' + pct(grr) + ')' : '')),
       ...(nahdiA ? [(() => { const ms = d3.range(1, lm + 1), sm = (pre, yy) => d3.sum(rows, (r) => d3.sum(ms, (k) => +r[pre + yy + '_' + k] || 0));
