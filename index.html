@@ -2630,10 +2630,13 @@ dash.calc('iq_coverage', {
       const items = [item(cfg.allText(), st.value.length === 0, () => cfg.onChange([]), 'all')];
       for (const sc of (cfg.shortcuts ? cfg.shortcuts(st) : [])) items.push(item(sc.text, sc.on, () => cfg.onChange(sc.toggle()), 'sc'));
       const sep = document.createElement('div'); sep.className = 'sd-ms-sep'; items.push(sep);
+      /* "All" shows every option ticked, so one click on an option takes it out of the selection */
+      const allV = st.options.map((o) => o[0]), isAll = st.value.length === 0;
+      const norm = (v) => (v.length >= allV.length && allV.every((x) => v.includes(x)) ? [] : v);
       for (const [v, t] of st.options) {
         if (q && !t.toLowerCase().includes(q)) continue;
-        const on = st.value.includes(v);
-        items.push(item(t, on, () => cfg.onChange(on ? st.value.filter((x) => x !== v) : [...st.value, v])));
+        const on = isAll || st.value.includes(v);
+        items.push(item(t, on, () => cfg.onChange(isAll ? allV.filter((x) => x !== v) : norm(on ? st.value.filter((x) => x !== v) : [...st.value, v]))));
       }
       body.replaceChildren(...items);
     };
@@ -2641,8 +2644,10 @@ dash.calc('iq_coverage', {
       update(options, value, disabled, disabledText) {
         st = { options, value, disabled };
         const names = value.map((v) => (options.find((o) => o[0] === v) || [v, v])[1]);
-        btn.textContent = disabled ? disabledText : !value.length ? cfg.allText() : value.length === 1 ? names[0] : value.length + ' ' + cfg.plural;
-        btn.title = names.join(', ');
+        const missing = options.filter((o) => !value.includes(o[0])).map((o) => o[1]);
+        const except = value.length > 1 && options.length > 4 && missing.length && missing.length <= 3;
+        btn.textContent = disabled ? disabledText : !value.length ? cfg.allText() : value.length === 1 ? names[0] : except ? cfg.allText() + ' except ' + missing.join(', ') : value.length + ' ' + cfg.plural;
+        btn.title = except ? 'All except: ' + missing.join(', ') : names.join(', ');
         btn.disabled = !!disabled;
         const k = JSON.stringify([options, value, disabled, cfg.allText()]);
         if (k !== key) { key = k; list(); }
